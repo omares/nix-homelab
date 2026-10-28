@@ -26,6 +26,65 @@ let
       ];
   };
 
+  # Applies f to every string in a dashboard (queries, variables, links)
+  mapStrings =
+    f: v:
+    if builtins.isString v then
+      f v
+    else if builtins.isList v then
+      map (mapStrings f) v
+    else if builtins.isAttrs v then
+      lib.mapAttrs (_: mapStrings f) v
+    else
+      v;
+
+  # pgbouncer_exporter moved the stats counters to pgbouncer_stats_totals_*, the mixin still uses the old names
+  pgbouncerTotals = mapStrings (
+    builtins.replaceStrings [ "pgbouncer_stats_" ] [ "pgbouncer_stats_totals_" ]
+  );
+
+  # Pre-rendered monitoring mixin dashboards (https://monitoring-mixins.dev)
+  mixinsRev = "f94a74bc7262db1e90e5c71e5bd675bece74c4a4";
+  mixinDashboard =
+    {
+      mixin,
+      file,
+      sha256,
+      uid ? null,
+      fix ? lib.id,
+    }:
+    {
+      url = "https://raw.githubusercontent.com/monitoring-mixins/website/${mixinsRev}/assets/${mixin}/dashboards/${file}";
+      inherit sha256;
+      transform =
+        dashboard:
+        lib.pipe dashboard [
+          (d: if uid == null then d else dashLib.setUid uid d)
+          (
+            d:
+            d
+            // {
+              # Pin datasource variables, and drop links to the *-logs dashboards we don't provision
+              templating.list = map (
+                v:
+                if v.type == "datasource" && v.query == "prometheus" then
+                  v
+                  // {
+                    current = {
+                      text = "Prometheus";
+                      value = "prometheus-main";
+                    };
+                  }
+                else
+                  v
+              ) d.templating.list;
+              links = builtins.filter (l: !(lib.hasInfix "logs" (l.url or ""))) (d.links or [ ]);
+            }
+          )
+          fix
+        ];
+    };
+
   dashboardConfigs = {
     node-exporter-full = {
       id = 1860;
@@ -364,6 +423,80 @@ let
       sha256 = "0xmk68kqb9b8aspjj2f8wxv2mxiqk9k3xs0yal4szmzbv65c6k66";
       transform =
         dashboard:
+        let
+          # process_* panels show the exporters (and alloy) on db-01, not the Postgres server
+          dropIds = [
+            22
+            24
+            26
+          ];
+          # tup_* counters are row counts, not bytes; the graphs plot rates instead of raw counters
+          rowStatIds = [
+            10
+            11
+            12
+          ];
+          rowGraphIds = [
+            5
+            6
+            7
+            8
+            14
+          ];
+          # PG17 removed these from pg_stat_bgwriter
+          removedMetrics = [
+            "pg_stat_bgwriter_buffers_backend{"
+            "pg_stat_bgwriter_buffers_backend_fsync{"
+            "pg_stat_bgwriter_buffers_checkpoint{"
+          ];
+          # Kubernetes release label, renamed bgwriter counters, checkpoint times moved to pg_stat_checkpointer
+          fixExpr =
+            builtins.replaceStrings
+              [
+                ''release="$release", ''
+                "pg_stat_bgwriter_buffers_alloc{"
+                "pg_stat_bgwriter_buffers_clean{"
+                "pg_stat_bgwriter_checkpoint_write_time{"
+                "pg_stat_bgwriter_checkpoint_sync_time{"
+                "pg_settings_seq_page_cost"
+              ]
+              [
+                ""
+                "pg_stat_bgwriter_buffers_alloc_total{"
+                "pg_stat_bgwriter_buffers_clean_total{"
+                "pg_stat_checkpointer_write_time_total{"
+                "pg_stat_checkpointer_sync_time_total{"
+                ''pg_settings_seq_page_cost{instance="$instance"}''
+              ];
+          rate = expr: "rate(${lib.removeSuffix " != 0" expr}[$__rate_interval])";
+          fixPanel =
+            panel:
+            let
+              isRowGraph = builtins.elem panel.id rowGraphIds;
+            in
+            panel
+            // lib.optionalAttrs (panel ? targets) {
+              targets = map (t: t // { expr = (if isRowGraph then rate else lib.id) (fixExpr t.expr); }) (
+                builtins.filter (t: !(lib.any (m: lib.hasInfix m t.expr) removedMetrics)) panel.targets
+              );
+            }
+            // lib.optionalAttrs (builtins.elem panel.id rowStatIds) { format = "short"; }
+            // lib.optionalAttrs isRowGraph {
+              yaxes = lib.imap0 (i: axis: if i == 0 then axis // { format = "short"; } else axis) panel.yaxes;
+            }
+            // lib.optionalAttrs (panel.id == 34) { title = "General"; };
+          instanceVar = {
+            name = "instance";
+            label = "Instance";
+            type = "query";
+            datasource = {
+              type = "prometheus";
+              uid = "prometheus-main";
+            };
+            query = "label_values(pg_up, instance)";
+            refresh = 1;
+          };
+        in
         lib.pipe dashboard [
           (dashLib.setUid "postgresql")
           (dashLib.replaceDatasources [
@@ -372,6 +505,26 @@ let
               value = "prometheus-main";
             }
           ])
+          (
+            d:
+            d
+            // {
+              tags = [
+                "postgres"
+                "prometheus"
+              ];
+              panels = map fixPanel (builtins.filter (p: !(builtins.elem p.id dropIds)) d.panels);
+              templating.list = map (v: if v.name == "instance" then instanceVar else v) (
+                builtins.filter (
+                  v:
+                  !(builtins.elem v.name [
+                    "namespace"
+                    "release"
+                  ])
+                ) d.templating.list
+              );
+            }
+          )
         ];
     };
 
@@ -389,102 +542,6 @@ let
               value = "prometheus-main";
             }
           ])
-        ];
-    };
-
-    pgbouncer = {
-      id = 14022;
-      version = 1;
-      sha256 = "1121iijgb7l3qb6dcrwc1hai9rivm3rmi84ajczllw5lp4m68lcy";
-      transform =
-        dashboard:
-        let
-          # pgbouncer_exporter renamed the stats counters (stats_totals_*) and reserve_pool_size;
-          # also fix rate() on gauges, `=` on the multi-value $db and the bytes*8
-          fixExpr =
-            builtins.replaceStrings
-              [
-                "pgbouncer_stats_queries_pooled_total"
-                "pgbouncer_stats_queries_duration_seconds_total"
-                "pgbouncer_stats_server_in_transaction_seconds"
-                "pgbouncer_stats_sql_transactions_pooled_total"
-                "pgbouncer_stats_received_bytes_total"
-                "pgbouncer_stats_sent_bytes_total"
-                ''sum (rate(pgbouncer_databases_reserve_pool_size{database=~"$db"}[30m]))''
-                ''sum ( rate(pgbouncer_pools_client_maxwait_seconds{database=~"$db"}[30m]) )''
-                ''database="$db"''
-                "[30m])*8"
-              ]
-              [
-                "pgbouncer_stats_totals_queries_pooled_total"
-                "pgbouncer_stats_totals_queries_duration_seconds_total"
-                "pgbouncer_stats_totals_server_in_transaction_seconds_total"
-                "pgbouncer_stats_totals_sql_transactions_pooled_total"
-                "pgbouncer_stats_totals_received_bytes_total"
-                "pgbouncer_stats_totals_sent_bytes_total"
-                ''sum (pgbouncer_databases_reserve_pool{database=~"$db"})''
-                ''max ( pgbouncer_pools_client_maxwait_seconds{database=~"$db"} )''
-                ''database=~"$db"''
-                "[30m])"
-              ];
-          fixLegend =
-            builtins.replaceStrings
-              [
-                "Waiting duration microseconds"
-                "Transactions duration microseconds"
-                "Duration microseconds"
-              ]
-              [
-                "Max client wait"
-                "Time in transactions"
-                "Query time"
-              ];
-          leftUnit = {
-            "12" = "s";
-            "14" = "Bps";
-            "16" = "s";
-          };
-          fixPanel =
-            panel:
-            panel
-            // {
-              targets = map (
-                t:
-                t
-                // {
-                  expr = fixExpr t.expr;
-                  legendFormat = fixLegend (t.legendFormat or "");
-                }
-              ) panel.targets;
-            }
-            // lib.optionalAttrs (leftUnit ? ${toString panel.id}) {
-              yaxes = lib.imap0 (
-                i: axis: if i == 0 then axis // { format = leftUnit.${toString panel.id}; } else axis
-              ) panel.yaxes;
-            };
-          # host/port/service expect labels this setup doesn't have and are unused
-          unusedVars = [
-            "host"
-            "port"
-            "service"
-          ];
-        in
-        lib.pipe dashboard [
-          (dashLib.setUid "pgbouncer")
-          (dashLib.replaceDatasources [
-            {
-              key = "DS_PROMETHEUS";
-              value = "prometheus-main";
-            }
-          ])
-          (
-            d:
-            d
-            // {
-              panels = map fixPanel d.panels;
-              templating.list = builtins.filter (v: !(builtins.elem v.name unusedVars)) d.templating.list;
-            }
-          )
         ];
     };
 
@@ -633,6 +690,83 @@ let
     unifi-clients =
       unpollerDashboard "unifi-clients" 11315 9
         "1rf60hb5daxha3fiz2j53yrw7hk6rmwg798siiykn8zkjqkmjgz9";
+
+    prometheus-overview = mixinDashboard {
+      mixin = "prometheus";
+      file = "prometheus.json";
+      sha256 = "171qbkbjy0g1rlzg0nl09h6bpy27d1cic8cxjpljnq7g0jnk5l4w";
+      uid = "prometheus-overview";
+      # "All" is `.+`, which needs a cluster label we don't set
+      fix =
+        d:
+        d
+        // {
+          templating.list = map (
+            v:
+            if v.name == "cluster" then
+              v
+              // {
+                allValue = ".*";
+                hide = 2;
+              }
+            else
+              v
+          ) d.templating.list;
+        };
+    };
+
+    grafana-overview = mixinDashboard {
+      mixin = "grafana";
+      file = "grafana-overview.json";
+      sha256 = "1xmf7ymfc6jv6q94d1908wi5d02rmkcsg7sc4wnk5vlks7w886n9";
+      uid = "grafana-overview";
+    };
+
+    influxdb-overview = mixinDashboard {
+      mixin = "influxdb";
+      file = "influxdb-instance-overview.json";
+      sha256 = "0kzhf8i69sdlnaagwc2ylp18dnvnfbrkfh2jnjkjs9q1ajqhfr5y";
+    };
+
+    # Per-probe drilldown next to the uptime overview; uid kept for its self-links
+    blackbox = mixinDashboard {
+      mixin = "blackbox_exporter";
+      file = "blackbox-exporter.json";
+      sha256 = "09r2a2m6bp9v29avxwb1y1c2ai2z3fvcs6q7bsd62nyayzilsyai";
+      # Selectors match the cluster label exactly and we don't set one
+      fix =
+        d:
+        lib.pipe d [
+          (mapStrings (
+            builtins.replaceStrings
+              [
+                ''{cluster="$cluster"}''
+                ''cluster="$cluster", ''
+                ''cluster="$cluster",''
+              ]
+              [
+                "{}"
+                ""
+                ""
+              ]
+          ))
+          (d: d // { templating.list = builtins.filter (v: v.name != "cluster") d.templating.list; })
+        ];
+    };
+
+    # uids kept, the two dashboards link to each other
+    pgbouncer-overview = mixinDashboard {
+      mixin = "pgbouncer";
+      file = "pgbouncer-overview.json";
+      sha256 = "0q43aw6azc5pzmbj249rzhigw3g2s2ljd7kk8qq3qa7f95dwwh3k";
+      fix = pgbouncerTotals;
+    };
+    pgbouncer-cluster-overview = mixinDashboard {
+      mixin = "pgbouncer";
+      file = "pgbouncer-cluster-overview.json";
+      sha256 = "0nrbwl4hynwqvn3sbgkx97ga6g3p024pchwdhl0pd5i87jjn1n1k";
+      fix = pgbouncerTotals;
+    };
 
   };
 

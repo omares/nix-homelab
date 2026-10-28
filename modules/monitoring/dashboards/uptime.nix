@@ -123,6 +123,7 @@ in
             { expr = probe "probe_http_status_code"; }
             { expr = probe "probe_duration_seconds"; }
             { expr = "${probe "probe_ssl_earliest_cert_expiry"} - time()"; }
+            { expr = ''max by (service, domains) (avg_over_time(probe_success{job="blackbox"}[30d]))''; }
           ];
       transformations = [
         {
@@ -140,6 +141,7 @@ in
               "Value #B" = 3;
               "Value #C" = 4;
               "Value #D" = 5;
+              "Value #E" = 6;
             };
             renameByName = {
               service = "Service";
@@ -148,6 +150,7 @@ in
               "Value #B" = "HTTP";
               "Value #C" = "Response";
               "Value #D" = "Cert expires in";
+              "Value #E" = "30d";
             };
           };
         }
@@ -155,6 +158,43 @@ in
       fieldConfig = {
         defaults = { };
         overrides = [
+          {
+            matcher = {
+              id = "byName";
+              options = "30d";
+            };
+            properties = [
+              {
+                id = "unit";
+                value = "percentunit";
+              }
+              {
+                id = "decimals";
+                value = 2;
+              }
+              {
+                id = "custom.cellOptions";
+                value.type = "color-text";
+              }
+              {
+                id = "thresholds";
+                value = steps [
+                  [
+                    "red"
+                    null
+                  ]
+                  [
+                    "orange"
+                    0.99
+                  ]
+                  [
+                    "green"
+                    0.999
+                  ]
+                ];
+              }
+            ];
+          }
           {
             matcher = {
               id = "byName";

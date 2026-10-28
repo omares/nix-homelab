@@ -14,6 +14,11 @@ in
   services.prometheus.exporters.postgres = {
     enable = true;
     runAsLocalSuperUser = true;
+    # Off by default; the dashboard's start time and checkpoint panels need them (PG17 moved checkpoints)
+    extraFlags = [
+      "--collector.postmaster"
+      "--collector.stat_checkpointer"
+    ];
   };
 
   # pgbouncer exporter - monitors connection pooling metrics
