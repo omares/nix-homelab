@@ -161,6 +161,24 @@ in
           {
             matcher = {
               id = "byName";
+              options = "Service";
+            };
+            properties = [
+              {
+                id = "links";
+                value = [
+                  {
+                    title = "Probe details";
+                    # Blackbox probes target https://<service>.mares.id
+                    url = "/d/blackbox-exporter-j4da/blackbox-exporter?var-job=blackbox&var-instance=https%3A%2F%2F\${__value.raw}.mares.id&\${__url_time_range}";
+                  }
+                ];
+              }
+            ];
+          }
+          {
+            matcher = {
+              id = "byName";
               options = "30d";
             };
             properties = [

@@ -12,7 +12,15 @@ let
   # Matches both the old "prometheus.scrape.<app>" and the plain "<app>" job names
   appLabel =
     expr: "label_replace(${expr}, \"app\", \"$1\", \"job\", \".*?(radarr|sonarr|prowlarr|sabnzbd)\")";
-  healthIssues = "radarr_system_health_issues or sonarr_system_health_issues or prowlarr_system_health_issues";
+  # Every app reports a 0-valued series without labels when it is healthy
+  healthIssues = "(radarr_system_health_issues or sonarr_system_health_issues or prowlarr_system_health_issues) > 0";
+
+  appLink = app: path: {
+    title = "${lib.toSentenceCase app} ${path}";
+    url = "https://${app}.mares.id${path}";
+    targetBlank = true;
+  };
+  withLinks = links: panel: lib.recursiveUpdate panel { fieldConfig.defaults.links = links; };
 
   upDown = [
     {
@@ -51,26 +59,31 @@ let
     };
 
   libraryStat =
-    id: x: title: queries:
-    mkStat {
-      inherit
-        id
-        x
-        title
-        queries
-        ;
-      y = 12;
-      h = 5;
-      w = 12;
-      textMode = "value_and_name";
-      colorMode = "none";
-      thresholds = [
-        [
-          "text"
-          null
-        ]
-      ];
-    };
+    id: x: title: app: queries:
+    withLinks
+      [
+        (appLink app "/wanted/missing")
+        (appLink app "/wanted/cutoffunmet")
+      ]
+      (mkStat {
+        inherit
+          id
+          x
+          title
+          queries
+          ;
+        y = 12;
+        h = 5;
+        w = 12;
+        textMode = "value_and_name";
+        colorMode = "none";
+        thresholds = [
+          [
+            "text"
+            null
+          ]
+        ];
+      });
 
   indexerIncrease = metric: "increase(${metric}[$__interval])";
 in
@@ -121,36 +134,49 @@ in
     (appStat 2 3 "Sonarr" "max(sonarr_system_status)")
     (appStat 3 6 "Prowlarr" "max(prowlarr_system_status)")
     (appStat 4 9 "SABnzbd" "max(up{job=~\".*sabnzbd\"})")
-    (mkStat {
-      id = 5;
-      title = "Health issues";
-      x = 12;
-      w = 3;
-      expr = "count(${healthIssues}) or vector(0)";
-      thresholds = [
-        [
-          "green"
-          null
-        ]
-        [
-          "orange"
-          1
-        ]
-      ];
-    })
-    (mkStat {
-      id = 6;
-      title = "Arr queue";
-      x = 15;
-      w = 3;
-      expr = "sum(radarr_queue_total or sonarr_queue_total) or vector(0)";
-      thresholds = [
-        [
-          "blue"
-          null
-        ]
-      ];
-    })
+    (withLinks
+      (map (app: appLink app "/system/status") [
+        "radarr"
+        "sonarr"
+        "prowlarr"
+      ])
+      (mkStat {
+        id = 5;
+        title = "Health issues";
+        x = 12;
+        w = 3;
+        expr = "count(${healthIssues}) or vector(0)";
+        thresholds = [
+          [
+            "green"
+            null
+          ]
+          [
+            "orange"
+            1
+          ]
+        ];
+      })
+    )
+    (withLinks
+      [
+        (appLink "radarr" "/activity/queue")
+        (appLink "sonarr" "/activity/queue")
+      ]
+      (mkStat {
+        id = 6;
+        title = "Arr queue";
+        x = 15;
+        w = 3;
+        expr = "sum(radarr_queue_total or sonarr_queue_total) or vector(0)";
+        thresholds = [
+          [
+            "blue"
+            null
+          ]
+        ];
+      })
+    )
     (mkStat {
       id = 7;
       title = "SABnzbd speed";
@@ -197,12 +223,63 @@ in
       id = 9;
       title = "Health issues";
       gridPos = half 0 4;
-      expr = "max by (app, type, source, message) (${appLabel healthIssues})";
+      expr = "max by (app, type, source, message, wikiurl) (${appLabel healthIssues})";
       exclude = [
         "Time"
         "Value"
       ];
       sortBy = "app";
+      # wikiurl stays in the frame (hidden) so the message can link to it
+      overrides = [
+        {
+          matcher = {
+            id = "byName";
+            options = "wikiurl";
+          };
+          properties = [
+            {
+              id = "custom.hidden";
+              value = true;
+            }
+          ];
+        }
+        {
+          matcher = {
+            id = "byName";
+            options = "message";
+          };
+          properties = [
+            {
+              id = "links";
+              value = [
+                {
+                  title = "Wiki";
+                  url = "\${__data.fields.wikiurl}";
+                  targetBlank = true;
+                }
+              ];
+            }
+          ];
+        }
+        {
+          matcher = {
+            id = "byName";
+            options = "app";
+          };
+          properties = [
+            {
+              id = "links";
+              value = [
+                {
+                  title = "Open status page";
+                  url = "https://\${__data.fields.app}.mares.id/system/status";
+                  targetBlank = true;
+                }
+              ];
+            }
+          ];
+        }
+      ];
     })
     (mkBargauge {
       id = 10;
@@ -231,7 +308,7 @@ in
       ];
     })
 
-    (libraryStat 11 0 "Radarr library" [
+    (libraryStat 11 0 "Radarr library" "radarr" [
       {
         expr = "max(radarr_movie_total)";
         legendFormat = "movies";
@@ -253,7 +330,7 @@ in
         legendFormat = "cutoff unmet";
       }
     ])
-    (libraryStat 12 12 "Sonarr library" [
+    (libraryStat 12 12 "Sonarr library" "sonarr" [
       {
         expr = "max(sonarr_series_total)";
         legendFormat = "series";

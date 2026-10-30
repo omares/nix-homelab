@@ -780,6 +780,7 @@ let
       "node-exporter-full"
       "proxmox"
       "uptime"
+      "blackbox"
       "loki-logs"
     ];
     Network = [
@@ -791,7 +792,6 @@ let
       "technitium"
       "nginx"
       "ssl-certificates"
-      "blackbox"
     ];
     Databases = [
       "postgresql"
