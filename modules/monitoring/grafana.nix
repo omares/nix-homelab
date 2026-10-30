@@ -86,6 +86,41 @@ let
         ];
     };
 
+  # Alloy ships its rendered mixin in its own repo
+  alloyRev = "66ebea856dffb242f921775e9552a133f60dc5c1";
+  alloyDashboard =
+    file: uid: sha256:
+    mixinDashboard {
+      mixin = "alloy";
+      inherit file uid sha256;
+      # Queries use cluster=~"$cluster" and namespace=~"$namespace", labels we don't set
+      fix =
+        d:
+        d
+        // {
+          templating.list = map (
+            v:
+            if
+              lib.elem v.name [
+                "cluster"
+                "namespace"
+              ]
+            then
+              {
+                inherit (v) name;
+                type = "constant";
+                query = ".*";
+                hide = 2;
+              }
+            else
+              v
+          ) d.templating.list;
+        };
+    }
+    // {
+      url = "https://raw.githubusercontent.com/grafana/alloy/${alloyRev}/operations/alloy-mixin/rendered/dashboards/${file}";
+    };
+
   dashboardConfigs = {
     node-exporter-full = {
       id = 1860;
@@ -676,6 +711,8 @@ let
 
     technitium.dashboard = import ./dashboards/technitium.nix { inherit lib; };
 
+    pbs.dashboard = import ./dashboards/pbs.nix { inherit lib; };
+
     mosquitto =
       promDashboard "mosquitto" 17721 1
         "1mxyib9k35ipqhry976q2g7l3nxk0cbhv43xb27l2zr1c1hxnb4m";
@@ -760,6 +797,19 @@ let
     };
 
     # uids kept, the two dashboards link to each other
+    alloy-resources =
+      alloyDashboard "alloy-resources.json" "alloy-resources"
+        "1sbvpy7yk0kg178ri4iykqmjapj1fqxlm5zmmnw12i31jwi0dwcd";
+    alloy-controller =
+      alloyDashboard "alloy-controller.json" "alloy-controller"
+        "1yjmrwk59nynz65sp91sp1c8608nkbzq85mb6s6cy2xbf48lvjh4";
+    alloy-prometheus =
+      alloyDashboard "alloy-prometheus-remote-write.json" "alloy-prometheus"
+        "1v0n3870fqjamha2hqiwv11m5ksrc1g7vrz0brrw57icprq5r4ix";
+    alloy-loki =
+      alloyDashboard "alloy-loki.json" "alloy-loki"
+        "0kxxrcqdjrqizzb3fipqnmsngdb0rcvwb6njq4sbba1j0cwi60gw";
+
     pgbouncer-overview = mixinDashboard {
       mixin = "pgbouncer";
       file = "pgbouncer-overview.json";
@@ -781,6 +831,7 @@ let
       "proxmox"
       "uptime"
       "blackbox"
+      "pbs"
       "loki-logs"
     ];
     Network = [
@@ -807,6 +858,10 @@ let
       "monitoring"
       "prometheus-overview"
       "grafana-overview"
+      "alloy-resources"
+      "alloy-controller"
+      "alloy-prometheus"
+      "alloy-loki"
     ];
   };
 
