@@ -122,6 +122,11 @@ let
       disk {
         device_exclude = "^(ram|loop|fd|sr|(h|s|v|xv)d[a-z]|nvme\\d+n\\d+p)\\d+$"
       }
+
+      // Targets, sockets and paths are mostly static and make up almost half of all units
+      systemd {
+        unit_include = ".+\\.(service|timer)"
+      }
     }
 
     discovery.relabel "local" {
@@ -140,9 +145,20 @@ let
 
     prometheus.scrape "node" {
       targets    = discovery.relabel.local.output
-      forward_to = [prometheus.remote_write.default.receiver]
+      forward_to = [prometheus.relabel.node.receiver]
 
       scrape_interval = "15s"
+    }
+
+    // Every unit reports all five states, active and failed are enough (inactive is neither)
+    prometheus.relabel "node" {
+      forward_to = [prometheus.remote_write.default.receiver]
+
+      rule {
+        source_labels = ["__name__", "state"]
+        regex         = "node_systemd_unit_state;(activating|deactivating|inactive)"
+        action        = "drop"
+      }
     }
 
     prometheus.remote_write "default" {
@@ -168,6 +184,14 @@ let
         target_label  = "unit"
       }
 
+      // Every login gets its own session-N.scope, which would create a stream per session
+      rule {
+        source_labels = ["unit"]
+        regex         = "session-[0-9]+\\.scope"
+        target_label  = "unit"
+        replacement   = "session.scope"
+      }
+
       // Extract job from systemd unit, stripping .service suffix
       rule {
         source_labels = ["__journal__systemd_unit"]
@@ -180,6 +204,13 @@ let
         source_labels = ["__journal__systemd_unit"]
         regex         = "(.+)\\.[^.]+"
         target_label  = "job"
+      }
+
+      rule {
+        source_labels = ["job"]
+        regex         = "session-[0-9]+"
+        target_label  = "job"
+        replacement   = "session"
       }
 
       // Fallback: use syslog_identifier if job is still empty
