@@ -345,6 +345,7 @@ in
           config.flake.nixosModules.role-mqtt
           config.flake.nixosModules.role-atuin-client
           config.flake.nixosModules.role-monitoring-client
+          config.flake.nixosModules.role-monitoring-mosquitto
         ];
 
         host = "10.10.22.227";

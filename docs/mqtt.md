@@ -176,26 +176,28 @@ For Meross devices, see `guide-meross-lan.md`.
 
 ## Adding a New Device Type
 
-### 1. Create a Role
+`mctl add-client` creates role `<name>-access` with the given ACLs, group `<name>-devices` and the client as its member in one go. `<name>` defaults to the client name. Existing pieces are kept, so it is safe to re-run. It asks for the Dynamic Security admin password once.
+
+| Flag | ACL / effect |
+|------|--------------|
+| `--pub P` | `publishClientSend P` |
+| `--recv P` | `publishClientReceive P` |
+| `--sub P` | `subscribePattern P` |
+| `--group NAME` | Use `NAME-access` / `NAME-devices` instead of the client name |
+| `--password-file F` | Read the client password from a file (also rotates it for an existing client). Without it, a new client is prompted |
+
 ```bash
-mctl dynsec createRole <device>-access
-mctl dynsec addRoleACL <device>-access publishClientSend '<topic-pattern>' allow
-mctl dynsec addRoleACL <device>-access publishClientReceive '<topic-pattern>' allow
-mctl dynsec addRoleACL <device>-access subscribePattern '<topic-pattern>' allow
+# New device type with its own role and group
+mctl add-client nukihub --pub 'nukihub/#' --pub 'homeassistant/+/+/+/config'
+
+# Another client in an existing group
+mctl add-client evcc --group evcc
+
+# Prometheus exporter, password from sops (see roles/monitoring-mosquitto.nix)
+mctl add-client monitoring --sub '$SYS/#' --password-file /run/secrets/mqtt-monitoring_password
 ```
 
-### 2. Create a Group
-```bash
-mctl dynsec createGroup <device>-devices
-mctl dynsec addGroupRole <device>-devices <device>-access
-```
-
-### 3. Create Client(s)
-```bash
-mctl dynsec createClient <client-id>
-mctl dynsec setClientPassword <client-id> '<password>'
-mctl dynsec addGroupClient <device>-devices <client-id>
-```
+Any other `mctl` subcommand is passed to `mosquitto_ctrl` unchanged.
 
 ## Troubleshooting
 

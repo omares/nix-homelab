@@ -86,9 +86,15 @@ in
     environment.systemPackages = [
       mqttPkg
       pkgs.openssl
-      (pkgs.writeShellScriptBin "mctl" ''
-        exec ${mqttPkg}/bin/mosquitto_ctrl -o /etc/mosquitto_ctrl.conf "$@"
-      '')
+      (pkgs.writeShellApplication {
+        name = "mctl";
+        runtimeInputs = [
+          mqttPkg
+          pkgs.coreutils
+          pkgs.gnugrep
+        ];
+        text = builtins.readFile ./mctl.sh;
+      })
     ];
   };
 }

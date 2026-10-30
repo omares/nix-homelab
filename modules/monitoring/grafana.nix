@@ -11,7 +11,8 @@ let
 
   dashLib = import ../../lib/grafana-dashboards.nix { inherit pkgs lib; };
 
-  unpollerDashboard = uid: id: version: sha256: {
+  # grafana.com dashboards with a single DS_PROMETHEUS input
+  promDashboard = uid: id: version: sha256: {
     inherit id version sha256;
     transform =
       dashboard:
@@ -675,20 +676,24 @@ let
 
     technitium.dashboard = import ./dashboards/technitium.nix { inherit lib; };
 
+    mosquitto =
+      promDashboard "mosquitto" 17721 1
+        "1mxyib9k35ipqhry976q2g7l3nxk0cbhv43xb27l2zr1c1hxnb4m";
+
     unifi-sites =
-      unpollerDashboard "unifi-sites" 11311 5
+      promDashboard "unifi-sites" 11311 5
         "0pwz5fdp4ybfgjnydip6p6wy2siikcg0ikz9li65pmwwmawx49mb";
     unifi-usw =
-      unpollerDashboard "unifi-usw" 11312 9
+      promDashboard "unifi-usw" 11312 9
         "1v82bzp5m6zvmvjcchd3704rsd0pg3190lvjpsy0zq883dzz94m1";
     unifi-usg =
-      unpollerDashboard "unifi-usg" 11313 9
+      promDashboard "unifi-usg" 11313 9
         "0ldngl8rpqkcx6y5qna4w4pl9b91ksfrnxk4lmllj2wlihkvfzzb";
     unifi-uap =
-      unpollerDashboard "unifi-uap" 11314 10
+      promDashboard "unifi-uap" 11314 10
         "1g1chjl1zm24l3an3jam0svrbq29k8166699c2467zy2kbgsq0nv";
     unifi-clients =
-      unpollerDashboard "unifi-clients" 11315 9
+      promDashboard "unifi-clients" 11315 9
         "1rf60hb5daxha3fiz2j53yrw7hk6rmwg798siiykn8zkjqkmjgz9";
 
     prometheus-overview = mixinDashboard {
