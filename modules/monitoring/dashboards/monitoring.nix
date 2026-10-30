@@ -154,25 +154,9 @@ in
     })
 
     (mkTimeseries {
-      id = 9;
-      title = "Prometheus series and ingestion";
-      gridPos = half 0 12;
-      unit = "short";
-      queries = [
-        {
-          expr = "prometheus_tsdb_head_series";
-          legendFormat = "Active series";
-        }
-        {
-          expr = "rate(prometheus_tsdb_head_samples_appended_total[$__rate_interval])";
-          legendFormat = "Samples/s";
-        }
-      ];
-    })
-    (mkTimeseries {
       id = 10;
       title = "Slowest scrapes";
-      gridPos = half 12 12;
+      gridPos = half 0 12;
       expr = "topk(10, max by (job) (scrape_duration_seconds))";
       legendFormat = "{{job}}";
       unit = "s";
@@ -181,7 +165,7 @@ in
     (mkTimeseries {
       id = 11;
       title = "Loki ingestion";
-      gridPos = half 0 20;
+      gridPos = half 12 12;
       unit = "Bps";
       queries = [
         {
@@ -197,7 +181,12 @@ in
     (mkTimeseries {
       id = 12;
       title = "Grafana requests";
-      gridPos = half 12 20;
+      gridPos = {
+        h = 8;
+        w = 24;
+        x = 0;
+        y = 20;
+      };
       expr = "sum by (status_code) (rate(grafana_http_request_duration_seconds_count[$__rate_interval]))";
       legendFormat = "{{status_code}}";
       unit = "reqps";

@@ -775,6 +775,45 @@ let
 
   };
 
+  dashboardFolders = {
+    Hosts = [
+      "node-exporter-full"
+      "proxmox"
+      "uptime"
+      "loki-logs"
+    ];
+    Network = [
+      "unifi-sites"
+      "unifi-usw"
+      "unifi-usg"
+      "unifi-uap"
+      "unifi-clients"
+      "technitium"
+      "nginx"
+      "ssl-certificates"
+      "blackbox"
+    ];
+    Databases = [
+      "postgresql"
+      "pgbouncer-overview"
+      "pgbouncer-cluster-overview"
+      "influxdb-overview"
+    ];
+    Apps = [
+      "exportarr"
+      "mosquitto"
+    ];
+    Monitoring = [
+      "monitoring"
+      "prometheus-overview"
+      "grafana-overview"
+    ];
+  };
+
+  # Unlisted dashboards land in General
+  folderOf =
+    name: lib.findFirst (f: lib.elem name dashboardFolders.${f}) "" (lib.attrNames dashboardFolders);
+
   mkDashboardProvider =
     name: dashCfg:
     let
@@ -795,7 +834,13 @@ let
     dashLib.dashboardEntry {
       inherit name;
       path = dashboardPath;
-      transform = dashCfg.transform or null;
+      # Grafana skips unchanged files on provisioning, so a folder change alone would never move a
+      # dashboard. Embedding the folder changes the file whenever the folder does.
+      transform =
+        dashboard: (dashCfg.transform or lib.id) dashboard // { provisionedFolder = folderOf name; };
+    }
+    // {
+      folder = folderOf name;
     };
 
   dashboardProviders = lib.mapAttrsToList mkDashboardProvider dashboardConfigs;
