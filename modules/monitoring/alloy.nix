@@ -110,7 +110,11 @@ let
       include_exporter_metrics = true
       // nfs is kept: it only succeeds on hosts with NFS mounts
       disable_collectors = ["mdadm", "bonding", "fibrechannel", "infiniband", "ipvs", "nfsd", "nvme", "tapestats", "zfs"]
-      enable_collectors  = ["systemd", "tcpstat"]
+      enable_collectors  = ["systemd", "tcpstat", "textfile"]
+
+      textfile {
+        directory = "${cfg.textfileDirectory}"
+      }
 
       // Alloy defaults plus tmpfs/ramfs and the /nix/store bind mount
       filesystem {
@@ -322,6 +326,13 @@ in
       ];
     };
 
+    textfileDirectory = lib.mkOption {
+      type = lib.types.path;
+      default = "/var/lib/prometheus-textfile";
+      readOnly = true;
+      description = "Directory with *.prom files that units write for the node exporter textfile collector";
+    };
+
     pveTargets = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -347,6 +358,8 @@ in
     ) tokenTargets;
 
     environment.etc."alloy/config.alloy".text = alloyConfig;
+
+    systemd.tmpfiles.rules = [ "d ${cfg.textfileDirectory} 0755 root root -" ];
 
     networking.firewall.allowedTCPPorts = [ cfg.metricsPort ];
   };

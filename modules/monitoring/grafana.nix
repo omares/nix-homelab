@@ -713,6 +713,14 @@ let
 
     pbs.dashboard = import ./dashboards/pbs.nix { inherit lib; };
 
+    fleet.dashboard = import ./dashboards/fleet.nix { inherit lib; };
+
+    backups.dashboard = import ./dashboards/backups.nix { inherit lib; };
+
+    logs-overview.dashboard = import ./dashboards/logs-overview.nix { inherit lib; };
+
+    proxy.dashboard = import ./dashboards/proxy.nix { inherit lib; };
+
     mosquitto =
       promDashboard "mosquitto" 17721 1
         "1mxyib9k35ipqhry976q2g7l3nxk0cbhv43xb27l2zr1c1hxnb4m";
@@ -827,14 +835,18 @@ let
 
   dashboardFolders = {
     Hosts = [
+      "fleet"
       "node-exporter-full"
       "proxmox"
       "uptime"
       "blackbox"
       "pbs"
+      "backups"
       "loki-logs"
+      "logs-overview"
     ];
     Network = [
+      "proxy"
       "unifi-sites"
       "unifi-usw"
       "unifi-usg"

@@ -8,6 +8,31 @@
 let
   cfg = config.mares.backup.restic;
   truenasFqdn = mares.infrastructure.nodes.truenas.dns.fqdn;
+  monitoring = config.mares.monitoring.alloy or { enable = false; };
+
+  # Runs only after a successful backup and prune, a failed run leaves the old timestamp behind
+  writeMetrics =
+    name:
+    let
+      unit = "restic-backups-${name}.service";
+      file = "${monitoring.textfileDirectory}/restic-${name}.prom";
+    in
+    pkgs.writeShellScript "restic-${name}-metrics" ''
+      set -eu
+      start=$(${pkgs.systemd}/bin/systemctl show -P InactiveExitTimestamp --timestamp=unix ${unit})
+      now=$(${pkgs.coreutils}/bin/date +%s)
+      out=$(${pkgs.coreutils}/bin/mktemp ${file}.XXXXXX)
+      cat > "$out" <<EOF
+      # HELP restic_backup_last_success_timestamp_seconds When the last backup and prune succeeded.
+      # TYPE restic_backup_last_success_timestamp_seconds gauge
+      restic_backup_last_success_timestamp_seconds{backup="${name}"} $now
+      # HELP restic_backup_duration_seconds How long the last successful run took.
+      # TYPE restic_backup_duration_seconds gauge
+      restic_backup_duration_seconds{backup="${name}"} $((now - ''${start#@}))
+      EOF
+      ${pkgs.coreutils}/bin/chmod 0644 "$out"
+      ${pkgs.coreutils}/bin/mv "$out" ${file}
+    '';
 in
 {
   config = lib.mkIf cfg.enable {
@@ -52,5 +77,15 @@ in
       initialize = true;
       createWrapper = true;
     }) cfg.jobs;
+
+    # "+" runs it as root, the textfile directory isn't writable by the restic user
+    systemd.services = lib.mkIf monitoring.enable (
+      lib.mapAttrs' (
+        name: _:
+        lib.nameValuePair "restic-backups-${name}" {
+          serviceConfig.ExecStartPost = [ "+${writeMetrics name}" ];
+        }
+      ) cfg.jobs
+    );
   };
 }

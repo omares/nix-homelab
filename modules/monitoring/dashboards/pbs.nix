@@ -56,6 +56,15 @@ in
     to = "now";
   };
 
+  links = [
+    {
+      title = "Backup jobs";
+      type = "link";
+      url = "/d/backups/backup-jobs";
+      icon = "dashboard";
+    }
+  ];
+
   panels = [
     (mkStat {
       id = 1;

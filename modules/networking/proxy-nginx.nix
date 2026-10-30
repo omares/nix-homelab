@@ -70,6 +70,14 @@ in
       recommendedTlsSettings = true;
       recommendedOptimisation = true;
 
+      # One JSON line per request into the journal, Alloy ships it to Loki. /dev/log is hidden by
+      # PrivateDevices, so the journal socket is used directly. Query strings are left
+      # out ($uri, not $request_uri), they can carry tokens.
+      commonHttpConfig = ''
+        log_format json_access escape=json '{"vhost":"$host","method":"$request_method","uri":"$uri","status":$status,"bytes":$body_bytes_sent,"request_time":$request_time,"upstream_time":"$upstream_response_time","client":"$remote_addr","user_agent":"$http_user_agent"}';
+        access_log syslog:server=unix:/run/systemd/journal/dev-log,tag=nginx_access,nohostname json_access;
+      '';
+
       resolver.addresses = [
         mares.infrastructure.nodes.dns-03.host
         mares.infrastructure.nodes.dns-04.host
@@ -84,6 +92,9 @@ in
     systemd.services.nginx = {
       after = acmeOrderRenewServices;
       wants = acmeOrderRenewServices;
+      # nginx-config-reload normally applies config changes on deploy, but it's disabled below.
+      # Reload nginx itself when its config changes instead.
+      reloadTriggers = [ config.environment.etc."nginx/nginx.conf".source ];
     };
 
     # Don't start nginx-config-reload on boot/deploy. It should only run

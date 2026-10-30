@@ -220,4 +220,127 @@ rec {
     w = 8;
     inherit x y;
   };
+
+  loki = {
+    type = "loki";
+    uid = "loki-main";
+  };
+
+  lokiTarget =
+    refId: expr: extra:
+    {
+      inherit refId expr;
+      datasource = loki;
+    }
+    // extra;
+
+  mkLokiTimeseries =
+    {
+      id,
+      title,
+      gridPos,
+      queries,
+      stack ? false,
+      bars ? false,
+      unit ? "short",
+      calcs ? [ "sum" ],
+    }:
+    {
+      inherit id title gridPos;
+      type = "timeseries";
+      datasource = loki;
+      targets = lib.imap0 (
+        i: q:
+        lokiTarget (builtins.elemAt (lib.stringToCharacters "ABCDEF") i) q.expr {
+          legendFormat = q.legendFormat or "";
+        }
+      ) queries;
+      fieldConfig = {
+        defaults = {
+          custom = {
+            drawStyle = if bars then "bars" else "line";
+            fillOpacity = if bars then 80 else 10;
+            stacking.mode = if stack then "normal" else "none";
+          };
+          inherit unit;
+        };
+        overrides = [ ];
+      };
+      options = {
+        legend = {
+          displayMode = "table";
+          placement = "right";
+          inherit calcs;
+        };
+        tooltip.mode = "multi";
+      };
+    };
+
+  # Instant table sorted by count. linkField links rows into Logs / App, the table needs Host and
+  # Service columns for that
+  mkLokiTable =
+    {
+      id,
+      title,
+      gridPos,
+      expr,
+      columns,
+      linkField ? null,
+    }:
+    {
+      inherit id title gridPos;
+      type = "table";
+      datasource = loki;
+      targets = [
+        (lokiTarget "A" expr {
+          instant = true;
+          legendFormat = "";
+        })
+      ];
+      transformations = [
+        {
+          id = "labelsToFields";
+          options.mode = "columns";
+        }
+        {
+          id = "organize";
+          options = {
+            excludeByName.Time = true;
+            renameByName = columns // {
+              "Value #A" = "Count";
+              Value = "Count";
+            };
+          };
+        }
+        {
+          id = "sortBy";
+          options.sort = [
+            {
+              field = "Count";
+              desc = true;
+            }
+          ];
+        }
+      ];
+      fieldConfig = {
+        defaults = { };
+        overrides = lib.optional (linkField != null) {
+          matcher = {
+            id = "byName";
+            options = linkField;
+          };
+          properties = [
+            {
+              id = "links";
+              value = [
+                {
+                  title = "Show logs";
+                  url = "/d/loki-logs/logs-app?var-host=\${__data.fields.Host}&var-service=\${__data.fields.Service}&\${__url_time_range}";
+                }
+              ];
+            }
+          ];
+        };
+      };
+    };
 }
