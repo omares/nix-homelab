@@ -6,8 +6,6 @@ let
     steps
     mkStat
     mkTimeseries
-    mkBargauge
-    half
     ;
 
   pbs = ''job="pbs"'';
@@ -258,40 +256,25 @@ in
       ];
     }
 
-    (mkBargauge {
+    (mkTimeseries {
       id = 7;
-      title = "Datastore usage";
-      gridPos = half 0 18;
+      title = "Datastore growth";
+      gridPos = {
+        h = 8;
+        w = 24;
+        x = 0;
+        y = 18;
+      };
       queries = [
         {
-          expr = "max by (datastore) (pbs_used{${pbs}} / pbs_size{${pbs}})";
-          legendFormat = "{{datastore}}";
+          expr = "max by (datastore) (pbs_used{${pbs}})";
+          legendFormat = "{{datastore}} used";
+        }
+        {
+          expr = "max by (datastore) (pbs_size{${pbs}})";
+          legendFormat = "{{datastore}} size";
         }
       ];
-      unit = "percentunit";
-      min = 0;
-      max = 1;
-      thresholds = [
-        [
-          "green"
-          null
-        ]
-        [
-          "orange"
-          0.8
-        ]
-        [
-          "red"
-          0.9
-        ]
-      ];
-    })
-    (mkTimeseries {
-      id = 8;
-      title = "Datastore used";
-      gridPos = half 12 18;
-      expr = "max by (datastore) (pbs_used{${pbs}})";
-      legendFormat = "{{datastore}}";
       unit = "bytes";
     })
   ];
