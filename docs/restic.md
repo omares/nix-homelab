@@ -55,8 +55,9 @@ Application-level backup system using Restic with SFTP transport to TrueNAS. Des
 ```
 /mnt/storage01/backups/
   ├── pbs/           # Existing - Proxmox Backup Server
-  ├── postgres/      # Existing - pg_dump backups
-  ├── hass/          # New - Restic repo for Home Assistant
+  ├── postgres/      # Legacy - pg_dump files from the old NFS backup, can be deleted
+  ├── postgres-restic/ # Restic repo for the db-01 dumps (roles/postgres-backup.nix)
+  ├── hass/          # Restic repo for Home Assistant
   └── scrypted/      # Future - Restic repo for Scrypted
 ```
 
@@ -109,7 +110,18 @@ No gaps in coverage - monthly extends to full year before yearly kicks in.
 | Default time | `03:00:00` |
 | Frequency | Daily |
 
-Scheduled at 03:00 to avoid overlap with postgres backup at 02:15.
+Scheduled at 03:00 to avoid overlap with the postgres backup at 02:15.
+
+## PostgreSQL (db-01)
+
+`services.postgresqlBackup` only produces the dumps: one `pg_dump -Fc -Z0` per database in `/mnt/postgres-data/dumps`, overwritten every night. It has no timer of its own; the restic job `postgres` (02:15) requires the dump units, so a failed dump fails the backup. Dumps are uncompressed so restic can deduplicate between nights and compress them itself. The database list in the role is maintained by hand.
+
+Restore a database:
+
+```bash
+restic-postgres restore latest --target /tmp/restore --include /mnt/postgres-data/dumps/radarr.sql
+pg_restore --clean --if-exists -d radarr /tmp/restore/mnt/postgres-data/dumps/radarr.sql
+```
 
 ## Module Design
 
@@ -260,7 +272,7 @@ These steps are performed manually on TrueNAS, outside of Nix:
 
 1. **Create user**: `restic` with home dir `/mnt/storage01/backups/`
 2. **SSH key**: Add public key to `~restic/.ssh/authorized_keys`
-3. **Directories**: Create `hass/` in home dir (Restic will initialize the repo)
+3. **Directories**: Create one directory per repo in the home dir, owned by `restic` (the user can't create them itself; Restic initializes the repo inside): `hass/`, `zigbee2mqtt/`, `postgres-restic/`
 
 ## CLI Usage
 

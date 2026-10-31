@@ -27,17 +27,6 @@ in
       };
     };
 
-    postgres-backup = {
-      enable = lib.mkEnableOption "Mount the PostgreSQL backup TrueNAS storage";
-
-      mountPoint = lib.mkOption {
-        type = lib.types.path;
-        default = "/mnt/backup/postgres";
-        description = "Local mount point where the remote backup storage will be mounted";
-        example = "/mnt/backup/postgres";
-      };
-    };
-
     scrypted-large = {
       enable = lib.mkEnableOption "Mount the scrypted large storage";
 
@@ -53,23 +42,12 @@ in
   config =
     let
       cfgMedia = config.mares.storage.truenas.media;
-      cfgBackup = config.mares.storage.truenas.postgres-backup;
       cfgScrytedLarge = config.mares.storage.truenas.scrypted-large;
     in
     lib.mkMerge [
       (lib.mkIf cfgMedia.enable {
         fileSystems."${cfgMedia.mountPoint}" = {
           device = "${mares.infrastructure.nodes.truenas.dns.fqdn}:/mnt/storage01/Media";
-          fsType = "nfs";
-          options = mountOptions;
-        };
-
-        services.rpcbind.enable = lib.mkDefault true;
-      })
-
-      (lib.mkIf cfgBackup.enable {
-        fileSystems."${cfgBackup.mountPoint}" = {
-          device = "${mares.infrastructure.nodes.truenas.dns.fqdn}:/mnt/storage01/backups/postgres";
           fsType = "nfs";
           options = mountOptions;
         };
