@@ -36,7 +36,8 @@ in
   config = lib.mkIf (cfg.enable && isClient) {
     warnings = nonDetectionWarnings;
 
-    mares.automation.scrypted.provisionedPlugins = detectionPkgs;
+    # NVR forks its libav decoder onto "compute" workers, so the clients need the addon as well
+    mares.automation.scrypted.provisionedPlugins = detectionPkgs ++ [ plugins.nvr ];
 
     systemd.services.scrypted.environment = {
       SCRYPTED_CLUSTER_MODE = "client";
