@@ -311,6 +311,7 @@ in
       };
 
       nvr-client-01 = {
+        offline = true;
         tags = [ "nvr" ];
         roles = [
           config.flake.nixosModules.role-scrypted-client-openvino
@@ -326,6 +327,7 @@ in
       };
 
       nvr-client-02 = {
+        offline = true;
         tags = [ "nvr" ];
         roles = [
           config.flake.nixosModules.role-scrypted-client-openvino

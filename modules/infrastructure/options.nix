@@ -129,6 +129,12 @@ in
                 description = "Whether this node is managed by the deployment tool";
               };
 
+              offline = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Whether this node has no internet access, so deployments copy everything over SSH instead of substituting from the binary cache";
+              };
+
               system = lib.mkOption {
                 type = lib.types.enum [
                   "x86_64-linux"

@@ -14,8 +14,9 @@ let
     profiles.system = {
       sshUser = nodeCfg.user;
       user = "root";
-      # Let targets substitute public paths from the binary cache instead of copying everything over SSH
-      fastConnection = false;
+      # Let targets substitute public paths from the binary cache instead of copying everything over
+      # SSH, unless they can't reach it
+      fastConnection = nodeCfg.offline;
       path =
         inputs.deploy-rs.lib.${nodeCfg.system}.activate.nixos
           config.flake.nixosConfigurations.${name};
