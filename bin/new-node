@@ -26,6 +26,9 @@ Options:
   -i, --vmid      VM ID for the new VM (required)
   -t, --target    Proxmox host to create the VM on (default: most free RAM)
   -p, --proxmox   Proxmox host to run commands through (default: $PROXMOX_HOST)
+  -c, --cores     CPU cores (default: from template)
+  -m, --memory    Memory in MiB (default: from template)
+  -d, --disk      Grow the boot disk to this size, e.g. 20G (default: from template)
       --apply     Execute; without it only the plan is shown
       --help      Show this help message
 EOF
@@ -41,6 +44,9 @@ if ! zparseopts -D -E -F -A opts \
   i:=vmid -vmid:=vmid \
   t:=target -target:=target \
   p:=proxmox -proxmox:=proxmox \
+  c:=cores -cores:=cores \
+  m:=memory -memory:=memory \
+  d:=disk -disk:=disk \
   -apply=apply \
   -help=help 2>/dev/null; then
   print -P "%F{red}Error:%f Invalid option provided"
@@ -65,6 +71,16 @@ fi
 
 if [[ ! "$VM_ID" =~ ^[0-9]+$ ]]; then
   print -P "%F{red}Error:%f --vmid is required and must be numeric"
+  exit 1
+fi
+
+typeset CORES="${cores[-1]}" MEMORY="${memory[-1]}" DISK="${disk[-1]}"
+if [[ -n "$CORES" && ! "$CORES" =~ ^[0-9]+$ ]] || [[ -n "$MEMORY" && ! "$MEMORY" =~ ^[0-9]+$ ]]; then
+  print -P "%F{red}Error:%f --cores and --memory must be numeric"
+  exit 1
+fi
+if [[ -n "$DISK" && ! "$DISK" =~ ^[0-9]+[GM]$ ]]; then
+  print -P "%F{red}Error:%f --disk must be a size like 20G"
   exit 1
 fi
 
@@ -122,6 +138,9 @@ print -P "Plan for %F{green}$NAME%f:"
 print -P "  Host:      %F{yellow}$TARGET%f (via $PROXMOX_HOST)"
 print -P "  Template:  %F{blue}$TEMPLATE_NAME%f ($TEMPLATE_ID)"
 print -P "  VM ID:     %F{magenta}$VM_ID%f"
+print -P "  Cores:     ${CORES:-template}"
+print -P "  Memory:    ${MEMORY:+$MEMORY MiB}${MEMORY:-template}"
+print -P "  Disk:      ${DISK:-template}"
 print
 
 if (( ${#apply} == 0 )); then
@@ -133,6 +152,23 @@ typeset API="/nodes/$TARGET/qemu"
 
 print -P "%F{blue}Cloning template...%f"
 pve pvesh create "$API/$TEMPLATE_ID/clone" --newid "$VM_ID" --name "$NAME" --full 1
+
+if [[ -n "$CORES" || -n "$MEMORY" ]]; then
+  print -P "%F{blue}Setting resources...%f"
+  pve pvesh set "$API/$VM_ID/config" ${CORES:+--cores} $CORES ${MEMORY:+--memory} $MEMORY
+fi
+
+if [[ -n "$DISK" ]]; then
+  # The template boots from scsi0 (optimized) or virtio0 (legacy); the root partition grows on boot.
+  typeset BOOT_DISK=$(pve pvesh get "$API/$VM_ID/config" --output-format json \
+    | jq -r '[keys[] | select(. == "scsi0" or . == "virtio0")] | first // empty')
+  if [[ -z "$BOOT_DISK" ]]; then
+    print -P "%F{red}Error:%f No scsi0/virtio0 disk found on $VM_ID"
+    exit 1
+  fi
+  print -P "%F{blue}Growing $BOOT_DISK to $DISK...%f"
+  pve pvesh set "$API/$VM_ID/resize" --disk "$BOOT_DISK" --size "$DISK"
+fi
 
 print -P "%F{blue}Starting VM...%f"
 pve pvesh create "$API/$VM_ID/status/start"

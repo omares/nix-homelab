@@ -87,7 +87,7 @@ This project manages NixOS virtual machines running on [Proxmox VE](https://www.
    ./bin/new-node my-service-01 --vmid 281                    # show plan
    ./bin/new-node my-service-01 --vmid 281 --target pve-02 --apply
    ```
-   It clones the `nixos-template-*` template of the target host (default: the host with the most free RAM), starts the VM and prints the IP it got via DHCP.
+   It clones the `nixos-template-*` template of the target host (default: the host with the most free RAM), starts the VM and prints the IP it got via DHCP. `--cores`, `--memory` (MiB) and `--disk` (e.g. `20G`, grow only) override the template's resources.
 
 2. **Register the node** in `modules/infrastructure/nodes.nix` with that IP:
    ```nix
