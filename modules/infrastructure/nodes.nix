@@ -379,6 +379,32 @@ in
         };
       };
 
+      local-roborock-01 = {
+        tags = [ "automation" ];
+        roles = [
+          config.flake.nixosModules.role-roborock-local-server
+          config.flake.nixosModules.role-atuin-client
+          config.flake.nixosModules.role-monitoring-client
+        ];
+
+        host = "10.10.22.125";
+
+        dns = {
+          vlan = "vm";
+        };
+
+        proxy = {
+          port = 555;
+          subdomains = [ "api-lrr" ];
+          tlsStreams = [
+            {
+              listenPort = 8883;
+              port = 8881;
+            }
+          ];
+        };
+      };
+
       z2m-01 = {
         tags = [ "automation" ];
         roles = [
