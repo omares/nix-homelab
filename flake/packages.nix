@@ -75,6 +75,8 @@ in
           extraModules = [ top.self.nixosModules.role-proxmox-arm ];
         };
 
+        roborock-local-server = pkgs.callPackage ../packages/roborock-local-server.nix { };
+
         # scrypted package with plugins
         scrypted = pkgs.callPackage ../packages/scrypted/package.nix { } // {
           plugins = pkgs.callPackage ../packages/scrypted/plugins { };
