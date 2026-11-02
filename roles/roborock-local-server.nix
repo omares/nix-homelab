@@ -8,9 +8,15 @@ let
   restartUnits = [ "roborock-local-server.service" ];
 in
 {
-  imports = [ ../modules/automation/roborock-local-server ];
+  imports = [
+    ../modules/automation/roborock-local-server
+    ../modules/backup/restic
+  ];
 
-  sops-vault.items = [ "local-roborock" ];
+  sops-vault.items = [
+    "local-roborock"
+    "restic"
+  ];
 
   # The config with these secrets is rendered on service start.
   sops.secrets.roborock-password_hash = { inherit restartUnits; };
@@ -34,5 +40,26 @@ in
     passwordHashFile = config.sops.secrets.roborock-password_hash.path;
     sessionSecretFile = config.sops.secrets.roborock-session_secret.path;
     protocolLoginPinHashFile = config.sops.secrets.roborock-pin_hash.path;
+  };
+
+  # Onboarding state (device keys, MQTT credentials, inventory); losing it means re-onboarding.
+  mares.backup.restic = {
+    enable = true;
+    sshKeyFile = config.sops.secrets.restic-ssh_private_key.path;
+
+    jobs.local-roborock = {
+      repoPath = "local-roborock";
+      passwordFile = config.sops.secrets.restic-local-roborock_repo_key.path;
+      paths = [ "/var/lib/private/roborock-local-server" ];
+      exclude = [
+        "/var/lib/private/roborock-local-server/config.toml"
+        "/var/lib/private/roborock-local-server/runtime/*.log*"
+        "/var/lib/private/roborock-local-server/runtime/*.jsonl*"
+        "/var/lib/private/roborock-local-server/runtime/plugin_proxy_cache"
+      ];
+      timerConfig = {
+        OnCalendar = "*-*-* 03:45:00";
+      };
+    };
   };
 }
