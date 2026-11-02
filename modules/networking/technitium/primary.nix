@@ -249,8 +249,13 @@ let
       echo "Setup completed successfully"
     fi
 
-    # Apps are downloaded from download.technitium.com, which can be slow; never block DNS config on it
-    ${lib.getExe pkgs.hurl} --secrets-file "$SECRETS" --max-time 900 ${appsHurl} >/dev/null \
+    # Apps are downloaded from download.technitium.com, which can be slow; never block
+    # DNS config or deploy activation on it
+    ${lib.getExe' pkgs.systemd "systemctl"} start --no-block technitium-apps.service
+  '';
+
+  appsScript = pkgs.writeShellScript "technitium-apps" ''
+    ${lib.getExe pkgs.hurl} --secrets-file "$CREDENTIALS_DIRECTORY/hurl-secrets" --max-time 900 ${appsHurl} >/dev/null \
       || echo "Warning: installing or updating Technitium apps failed"
   '';
 in
@@ -302,6 +307,19 @@ in
         provisionedAccountHurl
         appsHurl
       ];
+    };
+
+    # Started by technitium-config after the DNS configuration is applied
+    systemd.services.technitium-apps = {
+      description = "Install and update Technitium apps via Hurl";
+      after = [ "technitium-config.service" ];
+      requires = [ "technitium-dns-server.service" ];
+
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = appsScript;
+        LoadCredential = "hurl-secrets:${config.sops.secrets.technitium-hurl-secrets.path}";
+      };
     };
   };
 }
