@@ -45,6 +45,31 @@ let
     ) (nodeCfg.proxy.subdomains);
   };
 
+  tlsStreams = lib.concatLists (
+    lib.mapAttrsToList (
+      _: nodeCfg: map (stream: stream // { inherit nodeCfg; }) nodeCfg.proxy.tlsStreams
+    ) proxyNodes
+  );
+
+  mkTlsStream =
+    {
+      listenPort,
+      port,
+      nodeCfg,
+    }:
+    let
+      certDir = config.security.acme.certs.${nodeCfg.proxy.fqdn}.directory;
+    in
+    ''
+      server {
+        listen ${toString listenPort} ssl;
+        ssl_certificate ${certDir}/fullchain.pem;
+        ssl_certificate_key ${certDir}/key.pem;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        proxy_pass ${nodeCfg.host}:${toString port};
+      }
+    '';
+
 in
 {
   options.mares.networking.proxy-nginx = {
@@ -56,7 +81,8 @@ in
       allowedTCPPorts = [
         80
         443
-      ];
+      ]
+      ++ map (stream: stream.listenPort) tlsStreams;
     };
 
     services.nginx = {
@@ -83,6 +109,7 @@ in
         mares.infrastructure.nodes.dns-04.host
       ];
       virtualHosts = lib.mapAttrs mkVhost proxyNodes;
+      streamConfig = lib.concatMapStrings mkTlsStream tlsStreams;
     };
 
     # Ensure nginx waits for ACME order-renew services to complete.

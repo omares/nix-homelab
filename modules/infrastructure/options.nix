@@ -84,6 +84,26 @@ let
           description = "Additional nginx configuration for this virtual host";
         };
 
+        tlsStreams = lib.mkOption {
+          type = lib.types.listOf (
+            lib.types.submodule {
+              options = {
+                listenPort = lib.mkOption {
+                  type = lib.types.port;
+                  description = "Port the proxy listens on with TLS.";
+                };
+                port = lib.mkOption {
+                  type = lib.types.port;
+                  description = "Target port receiving plain TCP.";
+                };
+              };
+            }
+          );
+          default = [ ];
+          description = "Raw TCP services (e.g. MQTT) the proxy terminates TLS for, using this vhost's certificate.";
+          example = "[ { listenPort = 8883; port = 8881; } ]";
+        };
+
         fqdn = lib.mkOption {
           type = lib.types.str;
           description = "Fully qualified domain name for this proxy";
