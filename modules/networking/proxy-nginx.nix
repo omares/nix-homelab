@@ -99,9 +99,15 @@ in
       # One JSON line per request into the journal, Alloy ships it to Loki. /dev/log is hidden by
       # PrivateDevices, so the journal socket is used directly. Query strings are left
       # out ($uri, not $request_uri), they can carry tokens.
+      # Requests from mon-01 (exporters, Blackbox probes) are ~3/4 of all lines and already
+      # covered by Prometheus, so they are not logged.
       commonHttpConfig = ''
         log_format json_access escape=json '{"vhost":"$host","method":"$request_method","uri":"$uri","status":$status,"bytes":$body_bytes_sent,"request_time":$request_time,"upstream_time":"$upstream_response_time","client":"$remote_addr","user_agent":"$http_user_agent"}';
-        access_log syslog:server=unix:/run/systemd/journal/dev-log,tag=nginx_access,nohostname json_access;
+        map $remote_addr $log_access {
+          ${mares.infrastructure.nodes.mon-01.host} 0;
+          default 1;
+        }
+        access_log syslog:server=unix:/run/systemd/journal/dev-log,tag=nginx_access,nohostname json_access if=$log_access;
       '';
 
       resolver.addresses = [
