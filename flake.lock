@@ -82,11 +82,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794011835,
-        "narHash": "sha256-ZZSX+CspaobSS6NKnjgxHHPLmSLxCFFNsi0ZdJlNFpE=",
+        "lastModified": 1794175586,
+        "narHash": "sha256-Op8vIG7+SMvHafAe1Xgs9YvELtSNsaYQo+jiDV6ZAEY=",
         "ref": "refs/heads/main",
-        "rev": "497e48ceeb4d8b34c0ff4db6b06864499219f082",
-        "revCount": 70,
+        "rev": "7bf46fce0a318f0feb73ca5891fc9fc60b06f08d",
+        "revCount": 71,
         "type": "git",
         "url": "ssh://git@github.com/omares/nix-sops-vault.git"
       },

@@ -1,5 +1,6 @@
 {
   imports = [
+    ./apps.nix
     ./checks.nix
     ./deploy.nix
     ./devShells.nix
