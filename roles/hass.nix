@@ -99,6 +99,14 @@ in
           "shellies/office_shutter_cover"
           "shellies/utility_room_shutter_cover"
         ];
+        mqttWatchdog = {
+          "cover.kitchen_shutter_cover" = "192.168.20.130";
+          "cover.living_room_shutter_left_cover" = "192.168.20.163";
+          "cover.living_room_shutter_terrace_door_cover" = "192.168.20.173";
+          "cover.living_room_shutter_terrace_window_cover" = "192.168.20.165";
+          "cover.office_shutter_fixed_cover" = "192.168.20.202";
+          "cover.utility_room_shutter_cover" = "192.168.20.32";
+        };
       };
     };
   };

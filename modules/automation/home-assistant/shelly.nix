@@ -217,6 +217,134 @@ let
       }
     ];
   };
+  watchdogHosts = cfg.components.shelly.mqttWatchdog;
+
+  watchdogHostsJson = builtins.toJSON watchdogHosts;
+  watchdogAttempts = 3;
+  watchdogEvent = "shelly_mqtt_watchdog";
+
+  # Plus (Gen2) firmware 1.7.x never reconnects MQTT after some network drops
+  # (e.g. UniFi updates) while HTTP keeps working, so reboot the device via RPC.
+  # One run per device: reboot, wait 30 min for recovery, retry, then notify.
+  # A device already stuck when HA starts never changes to unavailable, so the
+  # start trigger hands those devices to a per-device run via an event.
+  shellyMqttWatchdogAutomation = {
+    id = "shelly_mqtt_watchdog";
+    alias = "Shelly MQTT Watchdog";
+    mode = "parallel";
+    max = 20;
+    triggers = [
+      {
+        trigger = "state";
+        entity_id = builtins.attrNames watchdogHosts;
+        to = "unavailable";
+        "for".minutes = 10;
+        id = "unavailable";
+      }
+      {
+        trigger = "homeassistant";
+        event = "start";
+        id = "start";
+      }
+      {
+        trigger = "event";
+        event_type = watchdogEvent;
+        id = "event";
+      }
+    ];
+    variables = {
+      entity = "{{ trigger.event.data.entity_id if trigger.id == 'event' else trigger.entity_id | default('') }}";
+      host = "{{ (${watchdogHostsJson}).get(entity, '') }}";
+    };
+    actions = [
+      {
+        "if" = [
+          {
+            condition = "trigger";
+            id = "start";
+          }
+        ];
+        "then" = [
+          { delay.minutes = 10; }
+          {
+            repeat = {
+              for_each = "{{ (${watchdogHostsJson}).keys() | select('is_state', 'unavailable') | list }}";
+              sequence = [
+                {
+                  event = watchdogEvent;
+                  event_data.entity_id = "{{ repeat.item }}";
+                }
+              ];
+            };
+          }
+          { stop = "handed over"; }
+        ];
+      }
+      {
+        condition = "template";
+        value_template = "{{ host != '' and is_state(entity, 'unavailable') }}";
+      }
+      # With the broker or MQTT integration down every entity is unavailable; rebooting won't help
+      {
+        condition = "template";
+        value_template = "{{ integration_entities('mqtt') | reject('is_state', 'unavailable') | list | count > 0 }}";
+      }
+      {
+        repeat = {
+          count = watchdogAttempts;
+          sequence = [
+            {
+              action = "logbook.log";
+              data = {
+                name = "Shelly MQTT Watchdog";
+                message = "reboot attempt {{ repeat.index }}/${toString watchdogAttempts} for {{ host }}";
+                entity_id = "{{ entity }}";
+              };
+            }
+            {
+              action = "rest_command.shelly_reboot";
+              data.host = "{{ host }}";
+              continue_on_error = true;
+            }
+            {
+              wait_template = "{{ not is_state(entity, 'unavailable') }}";
+              timeout.minutes = 30;
+            }
+            {
+              "if" = [
+                {
+                  condition = "template";
+                  value_template = "{{ wait.completed }}";
+                }
+              ];
+              "then" = [
+                {
+                  action = "logbook.log";
+                  data = {
+                    name = "Shelly MQTT Watchdog";
+                    message = "{{ host }} recovered after attempt {{ repeat.index }}";
+                    entity_id = "{{ entity }}";
+                  };
+                }
+                { stop = "recovered"; }
+              ];
+            }
+          ];
+        };
+      }
+      # script.notify is UI-managed and delivers to the phones
+      {
+        action = "script.notify";
+        data = {
+          title = "⚠️ Shelly offline";
+          message = "{{ state_attr(entity, 'friendly_name') }} ({{ host }}) is still unavailable after ${toString watchdogAttempts} reboots. Check the device.";
+          level = "important";
+          group = "maintenance";
+          tag = "shelly_watchdog_{{ entity }}";
+        };
+      }
+    ];
+  };
 in
 {
   config = lib.mkIf (cfg.enable && cfg.components.shelly.enable) {
@@ -227,9 +355,17 @@ in
       "automation nix" = [
         shellyDiscoveryAutomation
       ]
-      ++ lib.optionals (cfg.components.shelly.deviceIds != [ ]) [ shellyAnnounceAutomation ];
+      ++ lib.optionals (cfg.components.shelly.deviceIds != [ ]) [ shellyAnnounceAutomation ]
+      ++ lib.optionals (watchdogHosts != { }) [ shellyMqttWatchdogAutomation ];
 
       "script nix".shellies_components_gen2 = shellyComponentsScript;
+
+      rest_command = lib.mkIf (watchdogHosts != { }) {
+        shelly_reboot = {
+          url = "http://{{ host }}/rpc/Shelly.Reboot";
+          timeout = 10;
+        };
+      };
     };
 
     # Deploy python_scripts to Home Assistant config directory

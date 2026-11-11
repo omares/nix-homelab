@@ -72,6 +72,19 @@ in
             Device IDs can be found in the Shelly device web UI or via MQTT topics.
           '';
         };
+
+        mqttWatchdog = mkOption {
+          type = types.attrsOf types.str;
+          default = { };
+          example = {
+            "cover.kitchen_shutter_cover" = "192.168.20.130";
+          };
+          description = ''
+            Entity ID to device host. When an entity stays unavailable, HA reboots
+            the device via HTTP RPC. Works around Plus (Gen2) firmware whose MQTT
+            client does not reconnect after a network drop.
+          '';
+        };
       };
 
       influxdb = {
