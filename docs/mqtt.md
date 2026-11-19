@@ -188,7 +188,7 @@ For Meross devices, see `guide-meross-lan.md`.
 
 ```bash
 # New device type with its own role and group
-mctl add-client nukihub --pub 'nukihub/#' --pub 'homeassistant/+/+/+/config'
+mctl add-client nukihub --pub 'nukihub/#' --pub 'homeassistant/+/+/+/config' --pub 'homeassistant/device/+/config'
 
 # Another client in an existing group
 mctl add-client evcc --group evcc
