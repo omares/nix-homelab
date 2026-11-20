@@ -1,7 +1,5 @@
 {
-  inputs,
   config,
-  pkgs,
   lib,
   ...
 }:
@@ -47,7 +45,6 @@ in
     services.seerr = {
       enable = true;
       openFirewall = true;
-      package = inputs.nixpkgs-master.legacyPackages.${pkgs.system}.seerr;
     };
 
     systemd.services.seerr = {

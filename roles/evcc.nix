@@ -1,8 +1,6 @@
 {
   config,
   mares,
-  inputs,
-  pkgs,
   ...
 }:
 let
@@ -10,8 +8,6 @@ let
 in
 {
   imports = [ ../modules/automation/evcc ];
-
-  services.evcc.package = inputs.nixpkgs-master.legacyPackages.${pkgs.system}.evcc;
 
   sops-vault.items = [ "evcc" ];
 

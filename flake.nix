@@ -1,7 +1,6 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    nixpkgs-master.url = "github:nixos/nixpkgs/master";
 
     flake-parts.url = "github:hercules-ci/flake-parts";
 
@@ -36,7 +35,6 @@
       self,
       flake-parts,
       nixpkgs,
-      nixpkgs-master,
       nixos-generators,
       deploy-rs,
       sops-nix,
