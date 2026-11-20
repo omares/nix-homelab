@@ -65,8 +65,9 @@ in
           type = "template";
           template = "varta";
           usage = "battery";
-          # Pulse Neo 6 datasheet: 6.5 kWh at 90 % DoD, 2.5 / 2.3 kW AC charge / discharge
-          capacity = 6.5;
+          # Pulse Neo 6 datasheet: 6.5 kWh nominal / 5.9 kWh usable, 2.5 / 2.3 kW AC charge / discharge
+          capacity = 5.9;
+          maxchargepower = 2500;
           maxdischargepower = 2300;
           host = "192.168.20.129";
         }
@@ -102,11 +103,9 @@ in
           mode = "smart";
           # Gets surplus before the car (Carport has the default priority 0)
           priority = 1;
+          # Phases (1) and current (5-9 A) are set in the evcc UI loadpoint settings, evcc ignores them here.
           # Compressor only (no backup heater, SG-Ready WW setpoint 50 °C): ~1.0-1.5 kW typical,
           # ~2.1 kW max, single-phase 230 V
-          phases = 1;
-          mincurrent = 5;
-          maxcurrent = 9;
           enable = {
             threshold = -1300;
             delay = "5m";
