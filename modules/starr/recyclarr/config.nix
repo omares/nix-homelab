@@ -164,7 +164,6 @@ in
             api_key._secret = "/run/secrets/radarr-api_key";
 
             delete_old_custom_formats = true;
-            replace_existing_custom_formats = true;
 
             media_naming = {
               folder = "jellyfin-tmdb";
@@ -174,28 +173,29 @@ in
               };
             };
 
-            include = [
-              # Quality definitions
-              { template = "radarr-quality-definition-movie"; }
+            quality_definition.type = "movie";
 
-              # UHD Bluray + WEB (German DL) - Main profile
-              # Prefers German DL (dual language), falls back to English
-              # Uses 4K encodes (~20GB) instead of Remux (~50GB) to save storage
-              { template = "radarr-custom-formats-uhd-bluray-web-german"; }
-              { template = "radarr-quality-profile-uhd-bluray-web-german"; }
-
-              # Anime - 1080p, English/Japanese audio (no German DL needed)
-              { template = "radarr-quality-profile-anime"; }
-              { template = "radarr-custom-formats-anime"; }
-            ];
-
-            # Quality profile with 1080p fallback
-            # Priority: 4K German DL > 4K English > 1080p German DL > 1080p English
+            # Guide-backed profiles (Recyclarr v8); names kept so the existing profiles are reused
             quality_profiles = [
+              # Prefers German DL, falls back to English; 4K encodes (~20GB) instead of Remux (~50GB)
+              # Priority: 4K German DL > 4K English > 1080p German DL > 1080p English
               {
+                trash_id = "27cc3d153c0a799fd139ef1ff4c4cc42"; # [German] UHD Bluray + WEB
                 name = "UHD Bluray + WEB (GER)";
+                reset_unmatched_scores.enabled = true;
                 qualities = mergedQualities;
               }
+              {
+                trash_id = "722b624f9af1e492284c4bc842153a38"; # [Anime] Remux-1080p
+                name = "Remux-1080p - Anime";
+                reset_unmatched_scores.enabled = true;
+              }
+            ];
+
+            # Optional groups the v7 German include templates used to sync
+            custom_format_groups.add = [
+              { trash_id = "ff204bbcecdd487d1cefcefdbf0c278d"; } # [Optional] Golden Rule UHD
+              { trash_id = "0ca61b4b233178d07113082a7acff72d"; } # [Unwanted] Unwanted Formats German
             ];
 
             # Custom format overrides for resolution priority and device compatibility
@@ -213,7 +213,6 @@ in
             api_key._secret = "/run/secrets/sonarr-api_key";
 
             delete_old_custom_formats = true;
-            replace_existing_custom_formats = true;
 
             media_naming = {
               series = "jellyfin-tvdb";
@@ -222,27 +221,25 @@ in
               };
             };
 
-            include = [
-              # Quality definitions
-              { template = "sonarr-quality-definition-series"; }
+            quality_definition.type = "series";
 
-              # UHD Bluray + WEB (German DL) - Main profile
-              { template = "sonarr-v4-custom-formats-uhd-bluray-web-german"; }
-              { template = "sonarr-v4-quality-profile-uhd-bluray-web-german"; }
-
-              # Anime - 1080p, English/Japanese audio
-              { template = "sonarr-quality-definition-anime"; }
-              { template = "sonarr-v4-quality-profile-anime"; }
-              { template = "sonarr-v4-custom-formats-anime"; }
-            ];
-
-            # Quality profile with 1080p fallback
-            # Priority: 4K German DL > 4K English > 1080p German DL > 1080p English
             quality_profiles = [
               {
+                trash_id = "3b0fa37fddaaefc931b75f2889d4b4f5"; # [German] UHD Bluray + WEB
                 name = "UHD Bluray + WEB (GER)";
+                reset_unmatched_scores.enabled = true;
                 qualities = mergedQualities;
               }
+              {
+                trash_id = "20e0fc959f1f1704bed501f23bdae76f"; # [Anime] Remux-1080p
+                name = "Remux-1080p - Anime";
+                reset_unmatched_scores.enabled = true;
+              }
+            ];
+
+            custom_format_groups.add = [
+              { trash_id = "e3f37512790f00d0e89e54fe5e790d1c"; } # [Optional] Golden Rule UHD
+              { trash_id = "6f0872eebfc95b1f93474b7ac866ced0"; } # [Unwanted] Unwanted Formats German
             ];
 
             # Custom format overrides for resolution priority and device compatibility
