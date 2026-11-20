@@ -944,6 +944,19 @@ in
       description = "Path to file containing InfluxDB token (loaded via systemd LoadCredential).";
     };
 
+    ntfy = {
+      url = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "https://ntfy.example.com/alerts";
+        description = "ntfy topic URL all alerts are routed to; null keeps Grafana's default routing.";
+      };
+
+      tokenFile = lib.mkOption {
+        type = lib.types.path;
+        description = "Path to the ntfy access token file (loaded via systemd LoadCredential).";
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -1018,6 +1031,44 @@ in
         ];
 
         dashboards.settings.providers = dashboardProviders;
+
+        alerting = lib.mkIf (cfg.ntfy.url != null) {
+          contactPoints.settings = {
+            apiVersion = 1;
+            contactPoints = [
+              {
+                orgId = 1;
+                name = "ntfy";
+                receivers = [
+                  {
+                    uid = "ntfy";
+                    type = "webhook";
+                    settings = {
+                      # ntfy's built-in grafana template turns the webhook payload into title and message
+                      url = "${cfg.ntfy.url}?template=grafana";
+                      authorization_scheme = "Bearer";
+                      authorization_credentials = "$__file{/run/credentials/grafana.service/ntfy-token}";
+                    };
+                  }
+                ];
+              }
+            ];
+          };
+
+          policies.settings = {
+            apiVersion = 1;
+            policies = [
+              {
+                orgId = 1;
+                receiver = "ntfy";
+                group_by = [
+                  "grafana_folder"
+                  "alertname"
+                ];
+              }
+            ];
+          };
+        };
       };
     };
 
@@ -1025,7 +1076,8 @@ in
       "influxdb-token:${cfg.influxdbTokenFile}"
       "secret-key:${cfg.secretKeyFile}"
     ]
-    ++ lib.optional (cfg.adminPasswordFile != null) "admin-password:${cfg.adminPasswordFile}";
+    ++ lib.optional (cfg.adminPasswordFile != null) "admin-password:${cfg.adminPasswordFile}"
+    ++ lib.optional (cfg.ntfy.url != null) "ntfy-token:${cfg.ntfy.tokenFile}";
 
     systemd.tmpfiles.rules = lib.optional (
       cfg.adminPasswordFile == null

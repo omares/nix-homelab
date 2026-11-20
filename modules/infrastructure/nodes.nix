@@ -482,6 +482,36 @@ in
         };
       };
 
+      ntfy-01 = {
+        tags = [ "infra" ];
+        roles = [
+          config.flake.nixosModules.role-ntfy
+          config.flake.nixosModules.role-monitoring-ntfy
+          config.flake.nixosModules.role-monitoring-client
+          config.flake.nixosModules.role-atuin-client
+        ];
+
+        host = "10.10.22.198";
+
+        dns = {
+          vlan = "vm";
+        };
+
+        proxy = {
+          port = 2586;
+          subdomains = [ "ntfy" ];
+          websockets = true;
+          # Subscriptions are long-lived streams, attachments can exceed nginx's 1M body default
+          extraConfig = ''
+            proxy_buffering off;
+            proxy_request_buffering off;
+            proxy_read_timeout 3m;
+            proxy_send_timeout 3m;
+            client_max_body_size 0;
+          '';
+        };
+      };
+
       unifi = {
         managed = false;
 

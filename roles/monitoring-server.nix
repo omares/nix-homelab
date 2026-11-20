@@ -14,6 +14,7 @@ in
   sops-vault.items = [
     "grafana"
     "influxdb"
+    "ntfy"
   ];
 
   fileSystems."/var/lib/prometheus2" = {
@@ -71,5 +72,9 @@ in
     adminPasswordFile = config.sops.secrets.grafana-password.path;
     secretKeyFile = config.sops.secrets.grafana-secret_key.path;
     influxdbTokenFile = config.sops.secrets.influxdb-hass_token.path;
+    ntfy = {
+      url = "https://ntfy.${cfg.proxy.domain}/alerts";
+      tokenFile = config.sops.secrets.ntfy-grafana-token.path;
+    };
   };
 }
