@@ -13,8 +13,27 @@ let
   };
 
   lastSuccess = "max by (instance, backup) (restic_backup_last_success_timestamp_seconds)";
+  lastCheck = "max by (instance, backup) (restic_check_last_success_timestamp_seconds)";
   # The unit name carries the job, map it to the backup label of the textfile metrics
-  unitFailed = ''max by (instance, backup) (label_replace(node_systemd_unit_state{name=~"restic-backups-.+\\.service", state="failed"}, "backup", "$1", "name", "restic-backups-(.+)\\.service"))'';
+  unitFailed =
+    kind:
+    ''max by (instance, backup) (label_replace(node_systemd_unit_state{name=~"restic-${kind}-.+\\.service", state="failed"}, "backup", "$1", "name", "restic-${kind}-(.+)\\.service"))'';
+
+  # Monthly checks, first Sundays are 28 or 35 days apart: one missed month is late, two are red
+  checkAgeThresholds = [
+    [
+      "green"
+      null
+    ]
+    [
+      "orange"
+      3456000
+    ]
+    [
+      "red"
+      6912000
+    ]
+  ];
 
   # Daily backups: older than a day is late, older than two days is missed
   ageThresholds = [
@@ -30,6 +49,31 @@ let
       "red"
       172800
     ]
+  ];
+
+  failedCell = [
+    {
+      id = "mappings";
+      value = [
+        {
+          type = "value";
+          options = {
+            "0" = {
+              text = "no";
+              color = "green";
+            };
+            "1" = {
+              text = "yes";
+              color = "red";
+            };
+          };
+        }
+      ];
+    }
+    {
+      id = "custom.cellOptions";
+      value.type = "color-text";
+    }
   ];
 
   byName = name: properties: {
@@ -113,7 +157,7 @@ in
       title = "Failed units";
       x = 16;
       w = 8;
-      expr = "count(${unitFailed} == 1) or vector(0)";
+      expr = "count(${unitFailed "(?:backups|check)"} == 1) or vector(0)";
       thresholds = [
         [
           "green"
@@ -146,7 +190,9 @@ in
           [
             { expr = "time() - ${lastSuccess}"; }
             { expr = "max by (instance, backup) (restic_backup_duration_seconds)"; }
-            { expr = unitFailed; }
+            { expr = unitFailed "backups"; }
+            { expr = "time() - ${lastCheck}"; }
+            { expr = unitFailed "check"; }
           ];
       transformations = [
         {
@@ -163,6 +209,8 @@ in
               "Value #A" = 2;
               "Value #B" = 3;
               "Value #C" = 4;
+              "Value #D" = 5;
+              "Value #E" = 6;
             };
             renameByName = {
               backup = "Job";
@@ -170,6 +218,8 @@ in
               "Value #A" = "Last success";
               "Value #B" = "Duration";
               "Value #C" = "Unit failed";
+              "Value #D" = "Last check";
+              "Value #E" = "Check failed";
             };
           };
         }
@@ -191,36 +241,28 @@ in
               value.type = "color-background";
             }
           ])
+          (byName "Last check" [
+            {
+              id = "unit";
+              value = "dtdurations";
+            }
+            {
+              id = "thresholds";
+              value = steps checkAgeThresholds;
+            }
+            {
+              id = "custom.cellOptions";
+              value.type = "color-background";
+            }
+          ])
           (byName "Duration" [
             {
               id = "unit";
               value = "s";
             }
           ])
-          (byName "Unit failed" [
-            {
-              id = "mappings";
-              value = [
-                {
-                  type = "value";
-                  options = {
-                    "0" = {
-                      text = "no";
-                      color = "green";
-                    };
-                    "1" = {
-                      text = "yes";
-                      color = "red";
-                    };
-                  };
-                }
-              ];
-            }
-            {
-              id = "custom.cellOptions";
-              value.type = "color-text";
-            }
-          ])
+          (byName "Unit failed" failedCell)
+          (byName "Check failed" failedCell)
         ];
       };
       options.sortBy = [
@@ -246,7 +288,7 @@ in
         {
           refId = "A";
           datasource = loki;
-          expr = ''{unit=~"restic-backups-(''${backup:pipe})\\.service"}'';
+          expr = ''{unit=~"restic-(backups|check)-(''${backup:pipe})\\.service"}'';
         }
       ];
       options = {

@@ -112,6 +112,16 @@ No gaps in coverage - monthly extends to full year before yearly kicks in.
 
 Scheduled at 03:00 to avoid overlap with the postgres backup at 02:15.
 
+## Repository Check
+
+Every job also gets a `restic-check-<job>` service and timer. On the first Sunday of the month (05:00, up to 1 h random delay, catches up after downtime) it runs `restic check --read-data-subset=<month>/12`: the repository structure plus the twelfth of the pack files that belongs to the current month, so the whole repository is read back once a year. On success it writes `restic_check_last_success_timestamp_seconds{backup="<job>"}` to the textfile collector, next to the backup metrics; the "Backup jobs" dashboard shows it as "Last check", and failed check units count as failed.
+
+Run a check by hand:
+
+```bash
+sudo systemctl start restic-check-hass
+```
+
 ## PostgreSQL (db-01)
 
 `services.postgresqlBackup` only produces the dumps: one `pg_dump -Fc -Z0` per database in `/mnt/postgres-data/dumps`, overwritten every night. It has no timer of its own; the restic job `postgres` (02:15) requires the dump units, so a failed dump fails the backup. Dumps are uncompressed so restic can deduplicate between nights and compress them itself. The database list in the role is maintained by hand.
