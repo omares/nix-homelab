@@ -7,7 +7,7 @@
   babel,
 }:
 let
-  version = "1.27.0";
+  version = "2.1.0";
 in
 buildHomeAssistantComponent {
   owner = "alexhass";
@@ -18,7 +18,7 @@ buildHomeAssistantComponent {
     owner = "alexhass";
     repo = "syr_connect";
     rev = "v${version}";
-    hash = "sha256-yDHUK/JBWULR4YHdCa29wnCOkOJ1pzzk+AkfxRHJAys=";
+    hash = "sha256-/uJc+GyVW6NmYEghJ65muzlzxyFsgfPTGy2pgU0+7eQ=";
   };
 
   dependencies = [

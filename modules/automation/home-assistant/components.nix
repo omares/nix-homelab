@@ -15,7 +15,9 @@ let
 
   # Local packages (in packages/home-assistant/)
   packages = {
-    meross-lan = pkgs.callPackage ../../../packages/home-assistant/meross-lan.nix { };
+    meross-lan = pkgs.callPackage ../../../packages/home-assistant/meross-lan.nix {
+      inherit (pythonPackages) bleak paho-mqtt;
+    };
     evcc = pkgs.callPackage ../../../packages/home-assistant/evcc.nix { };
     syr-connect = pkgs.callPackage ../../../packages/home-assistant/syr-connect.nix {
       inherit (pythonPackages) pycryptodomex defusedxml babel;

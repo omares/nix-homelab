@@ -2,19 +2,26 @@
   lib,
   buildHomeAssistantComponent,
   fetchFromGitHub,
+  bleak,
+  paho-mqtt,
 }:
 
 buildHomeAssistantComponent rec {
   owner = "krahabb";
   domain = "meross_lan";
-  version = "5.8.0";
+  version = "6.0.2";
 
   src = fetchFromGitHub {
     owner = "krahabb";
     repo = "meross_lan";
     rev = "v${version}";
-    hash = "sha256-Ru/YmoCJPmnnrIGls87vmEo44+FxcUXi0MSYg+Jvdz0=";
+    hash = "sha256-dlmaJOlVnkh8Hp2fjtyvqtk82gzkSuot+wsvaTAwEtI=";
   };
+
+  dependencies = [
+    bleak
+    paho-mqtt
+  ];
 
   meta = with lib; {
     description = "Meross LAN integration for Home Assistant";
