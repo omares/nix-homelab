@@ -49,7 +49,9 @@ in
 
       script = ''
         ${lib.getExe cfg.package} login -u ${cfg.username} -p "$(cat ${cfg.passwordPath})"  -k "$(cat ${cfg.keyPath})" || true
-        ${lib.getExe cfg.package} sync
+        # Best effort: a deploy of db-01 restarts the database behind the sync server, and a failed
+        # user unit would fail the whole activation. The shell hook syncs again later.
+        ${lib.getExe cfg.package} sync || echo "atuin sync failed, the shell will retry"
       '';
     };
 
