@@ -84,6 +84,7 @@ let
     "mobile_app"
     "prometheus"
     "ipp"
+    "sonos"
     "google_translate"
     "hue"
     "apple_tv"
