@@ -1065,8 +1065,17 @@ in
                   "grafana_folder"
                   "alertname"
                 ];
+                # A homelab, not an on-call rotation: bundle alerts and remind once a day at most
+                group_wait = "1m";
+                group_interval = "15m";
+                repeat_interval = "24h";
               }
             ];
+          };
+
+          rules.settings = {
+            apiVersion = 1;
+            groups = import ./alert-rules.nix;
           };
         };
       };
