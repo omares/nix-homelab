@@ -18,9 +18,9 @@
       hash = "sha256-obneSuTNcdycKvU6fjR3gtyd0M5GnPcao1Jtrr6eIrs=";
     };
     openvino-telemetry = {
-      version = "2025.2.0";
-      url = "https://files.pythonhosted.org/packages/3b/ac/5ab0ca0aa269ad3c73f7bfc3801b10e5f56f75a31bf68c1ae8bd51cf70a4/openvino_telemetry-2025.2.0-py3-none-any.whl";
-      hash = "sha256-vLZn6DpE8gLs9M+kkoFxXG1+IUmdrsBP+FO3+WSDNZk=";
+      version = "2026.5.1";
+      url = "https://files.pythonhosted.org/packages/ce/1b/9d0d1df4de2a1980a79568a7f2609a75c905112b6af3bd184ae5e548696e/openvino_telemetry-2026.5.1-py3-none-any.whl";
+      hash = "sha256-hPW+v0CnD9RCx4/deyxiCHzuBVlGEMU4yFkXgZpqZc8=";
     };
     opencv-python-headless = {
       version = "4.10.0.84";
@@ -48,15 +48,15 @@
       hash = "sha256-/W8/k8mgp8wniO5j+3YzU9S9LomwdRvHj8992gC+p3Q=";
     };
     hf-xet = {
-      version = "1.7.0";
-      url = "https://files.pythonhosted.org/packages/a3/4c/2bf3b66c215d409655f28de1622393dde04c9461280d48c7924bb3b2decd/hf_xet-1.7.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl";
-      hash = "sha256-KBSm6ZnRNGTE1nm3iMxdeE61pO38Y4ox8Q6aEatTHvg=";
+      version = "1.8.2";
+      url = "https://files.pythonhosted.org/packages/5c/10/512cf2d89ed1c9bd559ad6d7c44ef79f956d0ef44cb3817977244c201332/hf_xet-1.8.2-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl";
+      hash = "sha256-N8qZBlImrheV1REIYD07eCLi+VtuZDqhChCrWdBwSAI=";
     };
   };
 
   # scrypted/plugin-models files per model (openvino/<model>/<file>)
   models = {
-    commit = "187402b20a3be0a7fab9bceee21d857ed6ae0064";
+    commit = "f31402b7d1dfdee370d92989b8c6d170b80a92f7";
     files = {
       scrypted_yolov9t_relu_test_int8 = {
         "best-converted.bin" = "sha256-7+Wwov0vXd71kj7rnlkqfvFHGQYbt2BchuBbNcLFjqk=";

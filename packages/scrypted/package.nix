@@ -30,16 +30,16 @@ let
 in
 (buildNpmPackage.override { inherit nodejs; }) rec {
   pname = "scrypted";
-  version = "0.147.0";
+  version = "0.150.0";
 
   src = fetchFromGitHub {
     owner = "koush";
     repo = "${pname}";
     rev = "v${version}";
-    hash = "sha256-FssBGdmWuE26Cni8DRSB3sxO+Uee3lgeXnYvIPpXuVc=";
+    hash = "sha256-ng1vMAPLLGTMrrMn0CC8vmuKrSxJl5TWbjDwLDrpfTM=";
   };
 
-  npmDepsHash = "sha256-kZVpjhaAhib1mC2Vk6uQUeZeWaKahgUvsJlczCrzsfo=";
+  npmDepsHash = "sha256-yRXUar3r0oyCsMaGn4l4q5aLWxf/vADBlf9ktS2xmp8=";
 
   sourceRoot = "${src.name}/server";
 

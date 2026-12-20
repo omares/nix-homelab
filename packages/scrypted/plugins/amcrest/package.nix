@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "amcrest";
-  version = "0.0.170";
-  hash = "sha512-qVQrMcexq1cAHDuo0dTGJB4mptHmarOwSfpu0laIRvMjAHSXE//RPSsAc/JR+fOKEF5u/UrUxinRZdIcfG7leA==";
+  version = "0.0.171";
+  hash = "sha512-REzz2Y62liktezbWzkK2H/s4DE2mm8Ji1TSA9kgGO/K6YIOx6YsydFpRkhsoDf+iHLWWg806dRsBE3tfIxxjiA==";
   passthru = _finalAttrs: { };
   meta.description = "Amcrest Plugin - Amcrest Plugin for Scrypted";
 }

@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "onvif";
-  version = "0.1.31";
-  hash = "sha512-wycKiRb+l8BBxMDw8d2OJKTmW6BT9gZxoAIxtPCUiZlkVLShr6wIFMhIH0VSICTOx0k0GBIaa0B6Z3x1/ybrnA==";
+  version = "0.1.35";
+  hash = "sha512-cZD1LdnqFz6LLTQ8cq7B+nJYjvWmI5VJL+ouVVojgZL/ZN//hfJa3IlUnwAd+oES5IMlpRxBVeUqPhHh1EhnkQ==";
   passthru = _finalAttrs: { };
   meta.description = "ONVIF Camera Plugin - ONVIF Camera Plugin for Scrypted";
 }

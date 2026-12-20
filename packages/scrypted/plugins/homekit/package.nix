@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "homekit";
-  version = "1.2.71";
-  hash = "sha512-O2jmDbC7ayuH/8zDtKJQGRAy6PxfR/SUNqTf1Y6MaZTm3waVguBl85iWZ1ZQSQ0pyWYeY+bLTAMy8lzfgGs0AA==";
+  version = "1.2.72";
+  hash = "sha512-owBXYVIwC+oKIhGuKr1B8UzKzD+qsdRqTAfXuL2p2QZJQ9fRlSTVNTLGwzZy/2g8iBZaU2vG+wJtMGD9Wau7Zg==";
   passthru = _finalAttrs: { };
   meta.description = "HomeKit - HomeKit Plugin for Scrypted";
 }

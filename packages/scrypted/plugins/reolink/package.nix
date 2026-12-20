@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "reolink";
-  version = "0.0.112";
-  hash = "sha512-mvfZR/GyIhdvh6hweJimZ4vimjlmv4XGH4TjOl+B4HmL23l6drs5HMKqC6opGIWwdj2IvalbLPZtRpUHgHU1gw==";
+  version = "0.0.113";
+  hash = "sha512-ARBHgSbZfGqXZlLL/tXb42B7KhK7BPw+ksZ5Dyy/+jNbMLmUPf6cl7n+Ef+f+u+2zkwBydL4Up/GfeS3boUvSQ==";
   passthru = _finalAttrs: { };
   meta.description = "Reolink Camera Plugin - Reolink Plugin for Scrypted";
 }

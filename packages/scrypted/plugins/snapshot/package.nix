@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "snapshot";
-  version = "0.2.68";
-  hash = "sha512-ySpVcMf1XQgNYL8DtFN1FcrySYuNV+DbwJhzN67UOTNsNEYab3boGRD/zGHMnZ4WC9H6mnji1ZTi/om2CaIUMg==";
+  version = "0.2.70";
+  hash = "sha512-VF53nvX7AaVMHJXTi53FNIHyyDjGfo5tDqqOd+41VW+Q7W5y75fT3eivPVW1xJP2+MnJ0TC58CCm2hF4zi2e5w==";
   passthru = _finalAttrs: { };
   meta.description = "Snapshot Plugin - Snapshot Plugin for Scrypted";
 }

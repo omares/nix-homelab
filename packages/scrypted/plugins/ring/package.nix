@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "ring";
-  version = "0.0.145";
-  hash = "sha512-ygiONi11TPVW2n4BiJPnNw5OT04Bl0HWB5FZPvR/bFh5sTPmbrVYzzp5ZZc2gcisI7FPZVTOhS1qysvHz/HEDQ==";
+  version = "0.0.147";
+  hash = "sha512-i/hXhRd0N5usI8ow/gvsPyp4hALoL9ecw6oWlFIF9jYrRrESBZ4jI/kpcIptaoFa57cLuMFKNuTrnZjO68dCtw==";
   passthru = _finalAttrs: { };
   meta.description = "Ring Plugin - The Ring Plugin bridges compatible Ring Cameras in Scrypted to HomeKit.";
 }

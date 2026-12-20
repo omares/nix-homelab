@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "core";
-  version = "0.3.149";
-  hash = "sha512-9uTypEuG8siz6eeIwisQzqHYzotb1zduQevL1OkeUwI6st3bW3CyrgldWhFcgPqwydE9n2F6iwtVQvTW5+jAtw==";
+  version = "0.3.165";
+  hash = "sha512-x6PWaWg9Uyx2OS2EAVgY26M7aLbITDKGAHLnsdklvR1nDrzlnqUU4Lh8w4YjNXkia+3S6z1/cc/Kf7UCGQT69A==";
   passthru = _finalAttrs: { };
   meta.description = "Scrypted Core - Scrypted Core plugin. Provides the UI, websocket, and engine.io APIs.";
 }

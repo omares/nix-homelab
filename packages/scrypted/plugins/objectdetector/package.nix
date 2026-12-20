@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "objectdetector";
-  version = "0.1.77";
-  hash = "sha512-xW/phUhU3KfFNCtbHO3hZApYBVzbjeAP/YUNIn3J5BUaFIS1SltXYZXRCaqdizb0SMeSM+RwlEfMKQGkBvvxwQ==";
+  version = "0.1.79";
+  hash = "sha512-hVgrlzL5Fs1m46HMScv8GFbpnouV7jT/xZt8VBU4FzVWMlOm3/lKAz2O4dLAh2RcvBTWCigxXPFqd3OSRTPTsA==";
   passthru = _finalAttrs: { };
   meta.description = "Video Analysis Plugin - Scrypted Video Analysis Plugin. Installed alongside a detection service like OpenCV or TensorFlow.";
 }

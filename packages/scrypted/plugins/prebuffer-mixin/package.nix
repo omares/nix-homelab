@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "prebuffer-mixin";
-  version = "0.10.70";
-  hash = "sha512-vtwCS1jOnhTN1TO6PauoBQsYfpo1HHl7mlG4h3rgj3PUnMjTioqnxzLKdbBa3z2OIPTKzbDhGqBjV7mT5hQqNQ==";
+  version = "0.10.72";
+  hash = "sha512-re5/a51MijGe5Kal+rx7mFsWan0M9DJEsnkypFHJOlhR58polHUZqtgAQF59HjI7Drzs5roASaHw7QVoalc03g==";
   passthru = _finalAttrs: { };
   meta.description = "Rebroadcast Plugin - Video Stream Rebroadcast, Prebuffer, and Management Plugin for Scrypted.";
 }

@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "unifi-protect";
-  version = "0.1.6";
-  hash = "sha512-KqqhJxh6AOt6ZsI8I/1lHHfe0auXj8vLutHDV0a2QCZTs/K3dvLcSYlH+TI2NEvqlBHQZg7PPGUoqzw1DWtbxQ==";
+  version = "0.1.8";
+  hash = "sha512-zN3gtsdaGNjEba1WPWQtTiS6H0S3TP61AhCLvkyFHnyfoNqBQsxcDDdUdGUndwpXGhdTUG6+70D+N0oiVB+11w==";
   passthru = _finalAttrs: { };
   meta.description = "Unifi Protect Plugin - Unifi Protect Plugin for Scrypted";
 }

@@ -3,8 +3,8 @@
 { mkScryptedPlugin }:
 mkScryptedPlugin {
   pname = "cloud";
-  version = "0.2.55";
-  hash = "sha512-QA4iRCeOhV5d/rLEmL54bhFuG5e5k47+HLPtAwHyKXPfezqwkAU4/Wl7XGJUy4u3pATGkVWYC5TRS4BzlViHUg==";
+  version = "0.2.60";
+  hash = "sha512-0REMV0WX4n4b8SeRazehPVtWM651mtJQlCnGtCx4gJF0wWHNj2ZsHmwurOUQCuj3ru5rzSiMUUVyxwQwsT/Pgw==";
   passthru = _finalAttrs: { };
   meta.description = "Scrypted Cloud - Scrypted Cloud plugin which makes your hub accessible at home.scrypted.app";
 }
