@@ -15,25 +15,37 @@ let
 
   labels = [ "storage" ] ++ cfg.cluster.extraLabels;
 
+  # Stamps live in the volume so a reset volume sideloads everything again
+  stampDir = "${cfg.installPath}/volume/sideload-stamps";
+
+  # Redeploying restarts the plugin, so unchanged plugins are skipped. A restart of
+  # @scrypted/core makes the server try to reinstall it from npm, which the VM can't reach.
   sideloadPlugin = pkg: ''
-    echo "Sideloading ${pkg.pluginName}..."
+    stamp="${stampDir}/${lib.replaceStrings [ "/" ] [ "_" ] pkg.pluginName}"
+    if [ "$(cat "$stamp" 2>/dev/null)" = "${pkg}" ]; then
+      echo "Skipping ${pkg.pluginName}, unchanged"
+    else
+      echo "Sideloading ${pkg.pluginName}..."
 
-    # Setup - register plugin metadata
-    if ! curl -sf -X POST \
-      "https://127.0.0.1:10443/web/component/script/setup?npmPackage=${pkg.pluginName}" \
-      -H "Content-Type: application/json" \
-      -d @${pkg}/package.json \
-      --insecure; then
-      echo "  Warning: setup failed for ${pkg.pluginName}"
-    fi
+      # Setup - register plugin metadata
+      if ! curl -sf -X POST \
+        "https://127.0.0.1:10443/web/component/script/setup?npmPackage=${pkg.pluginName}" \
+        -H "Content-Type: application/json" \
+        -d @${pkg}/package.json \
+        --insecure; then
+        echo "  Warning: setup failed for ${pkg.pluginName}"
+      fi
 
-    # Deploy - upload plugin zip
-    if ! curl -sf -X POST \
-      "https://127.0.0.1:10443/web/component/script/deploy?npmPackage=${pkg.pluginName}" \
-      -H "Content-Type: application/zip" \
-      --data-binary @${pkg}/plugin.zip \
-      --insecure; then
-      echo "  Warning: deploy failed for ${pkg.pluginName}"
+      # Deploy - upload plugin zip
+      if ! curl -sf -X POST \
+        "https://127.0.0.1:10443/web/component/script/deploy?npmPackage=${pkg.pluginName}" \
+        -H "Content-Type: application/zip" \
+        --data-binary @${pkg}/plugin.zip \
+        --insecure; then
+        echo "  Warning: deploy failed for ${pkg.pluginName}"
+      else
+        echo "${pkg}" > "$stamp"
+      fi
     fi
   '';
 
@@ -53,6 +65,8 @@ let
       echo "  Waiting... ($i/30)"
       sleep 2
     done
+
+    mkdir -p "${stampDir}"
 
     ${lib.concatMapStrings sideloadPlugin pluginPackages}
 
